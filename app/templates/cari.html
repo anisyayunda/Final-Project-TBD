@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block isi %}
+<div class="kartu">
+  <h2>Cari Kunjungan</h2>
+  <form method="get">
+    <label>Nomor kunjungan</label>
+    <input name="id" value="{{ id_kunjungan }}" placeholder="contoh: 1">
+    <button type="submit">Cari</button>
+  </form>
+</div>
+
+{% if error %}<div class="pesan error">{{ error }}</div>{% endif %}
+{% if peringatan %}<div class="pesan peringatan">{{ peringatan }}</div>{% endif %}
+
+{% if data %}
+<div class="kartu">
+  <h3>Kunjungan nomor {{ data.id_kunjungan }}</h3>
+  <div class="dua-kolom">
+    {% if peran == 'petugas' %}
+    <div>
+      <h4>Identitas (Node 1)</h4>
+      {% if data.nama_pasien %}
+      <table>
+        <tr><th>Nama</th><td>{{ data.nama_pasien }}</td></tr>
+        <tr><th>Tanggal lahir</th><td>{{ data.tanggal_lahir }}</td></tr>
+        <tr><th>Alamat</th><td>{{ data.alamat }}</td></tr>
+        <tr><th>Puskesmas</th><td>{{ data.nama_puskesmas }} ({{ data.kabupaten_kota }})</td></tr>
+      </table>
+      {% else %}<p class="mati">Tidak tersedia</p>{% endif %}
+    </div>
+    {% endif %}
+    <div>
+      <h4>Data klinis (Node 2)</h4>
+      {% if data.diagnosis %}
+      <table>
+        <tr><th>Tanggal kunjungan</th><td>{{ data.tanggal_kunjungan }}</td></tr>
+        <tr><th>Keluhan</th><td>{{ data.keluhan }}</td></tr>
+        <tr><th>Diagnosis</th><td>{{ data.diagnosis }}</td></tr>
+        <tr><th>Tindakan</th><td>{{ data.tindakan }}</td></tr>
+      </table>
+      {% else %}<p class="mati">Tidak tersedia</p>{% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if peran == 'analis' %}
+<div class="dua-kolom">
+  <div class="kartu">
+    <h3>Rekap diagnosis</h3>
+    <table>
+      <tr><th>Diagnosis</th><th>Jumlah</th></tr>
+      {% for r in rekap %}<tr><td>{{ r.diagnosis }}</td><td>{{ r.jumlah }}</td></tr>{% endfor %}
+    </table>
+  </div>
+  <div class="kartu">
+    <h3>20 kunjungan terbaru</h3>
+    <table>
+      <tr><th>No.</th><th>Tanggal</th><th>Diagnosis</th></tr>
+      {% for r in terbaru %}
+      <tr><td><a href="{{ url_for('cari', id=r.id_kunjungan) }}">{{ r.id_kunjungan }}</a></td><td>{{ r.tanggal_kunjungan }}</td><td>{{ r.diagnosis }}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

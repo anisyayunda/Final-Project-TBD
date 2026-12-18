@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block isi %}
+<div class="kartu">
+  <h2>Status Node</h2>
+  <table>
+    <tr><th>Node</th><th>Alamat</th><th>Status</th><th>Tabel</th><th>Jumlah baris</th><th>Puskesmas</th></tr>
+    {% for n in nodes %}
+    <tr>
+      <td>{{ n.nama }}</td>
+      <td><code>{{ n.alamat }}</code></td>
+      <td>{% if n.hidup %}<span class="hidup">● Hidup</span>{% else %}<span class="mati">● Mati</span>{% endif %}</td>
+      <td>{{ n.tabel }}</td>
+      <td>{{ n.jumlah_baris if n.hidup else '-' }}</td>
+      <td>{{ n.jumlah_puskesmas if n.hidup else '-' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p><a href="{{ url_for('status') }}">Muat ulang</a></p>
+</div>
+{% endblock %}

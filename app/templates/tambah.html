@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block isi %}
+<form method="post" class="kartu">
+  <h2>Tambah Kunjungan</h2>
+  <div class="dua-kolom">
+    <div>
+      <h4>Identitas → Node 1</h4>
+      <label>Puskesmas</label>
+      <select name="id_puskesmas" required>
+        <option value="">-- pilih --</option>
+        {% for p in puskesmas %}
+        <option value="{{ p.id_puskesmas }}" {% if form.get('id_puskesmas') == p.id_puskesmas|string %}selected{% endif %}>
+          {{ p.nama_puskesmas }} ({{ p.kabupaten_kota }})
+        </option>
+        {% endfor %}
+      </select>
+      <label>Nama pasien</label>
+      <input name="nama_pasien" value="{{ form.get('nama_pasien', '') }}" required>
+      <label>Tanggal lahir</label>
+      <input type="date" name="tanggal_lahir" value="{{ form.get('tanggal_lahir', '') }}" required>
+      <label>Alamat</label>
+      <textarea name="alamat" rows="3" required>{{ form.get('alamat', '') }}</textarea>
+    </div>
+    <div>
+      <h4>Data klinis → Node 2</h4>
+      <label>Tanggal kunjungan</label>
+      <input type="date" name="tanggal_kunjungan" value="{{ form.get('tanggal_kunjungan', hari_ini) }}" required>
+      <label>Keluhan</label>
+      <input name="keluhan" value="{{ form.get('keluhan', '') }}" required>
+      <label>Diagnosis</label>
+      <input name="diagnosis" value="{{ form.get('diagnosis', '') }}" required>
+      <label>Tindakan</label>
+      <input name="tindakan" value="{{ form.get('tindakan', '') }}" required>
+    </div>
+  </div>
+  <button type="submit">Simpan ke kedua node</button>
+</form>
+{% endblock %}

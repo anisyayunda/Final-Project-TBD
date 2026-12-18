@@ -1,0 +1,188 @@
+"""
+Aplikasi web Kunjungan Puskesmas DIY (Kelompok 2 - Database Terdistribusi).
+
+Jalankan dari folder proyek:
+    pip install -r requirements.txt
+    python app/main.py
+Lalu buka http://localhost:5000
+"""
+import os
+from datetime import date
+from functools import wraps
+
+from flask import Flask, flash, redirect, render_template, request, session, url_for
+
+import db
+
+app = Flask(__name__)
+app.secret_key = os.getenv("SECRET_KEY", "ganti-kunci-rahasia-ini")
+
+# Akun login aplikasi = akun database dengan nama yang sama.
+# Setelah login, semua query dijalankan sebagai user database tersebut,
+# jadi GRANT di database yang menentukan data apa yang boleh dibaca.
+PERAN_LOGIN = ("petugas", "analis")
+
+
+# ------------------------------------------------------------------
+# Login & pembatasan halaman
+# ------------------------------------------------------------------
+def wajib_login(*peran_diizinkan):
+    def dekorator(fungsi):
+        @wraps(fungsi)
+        def pembungkus(*args, **kwargs):
+            peran = session.get("peran")
+            if peran is None:
+                return redirect(url_for("login"))
+            if peran_diizinkan and peran not in peran_diizinkan:
+                flash("Halaman ini tidak tersedia untuk peran Anda.", "error")
+                return redirect(url_for("cari"))
+            return fungsi(*args, **kwargs)
+        return pembungkus
+    return dekorator
+
+
+@app.route("/")
+def beranda():
+    return redirect(url_for("cari") if session.get("peran") else url_for("login"))
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+        if username in PERAN_LOGIN and db.AKUN.get(username) == password:
+            session["peran"] = username
+            return redirect(url_for("cari"))
+        flash("Username atau password salah.", "error")
+    return render_template("login.html")
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
+
+
+# ------------------------------------------------------------------
+# Cari kunjungan
+# ------------------------------------------------------------------
+@app.route("/cari")
+@wajib_login()
+def cari():
+    peran = session["peran"]
+    id_kunjungan = request.args.get("id", "").strip()
+    data = None
+    peringatan = None
+    error = None
+    terbaru = []
+    rekap = []
+
+    if id_kunjungan:
+        if not id_kunjungan.isdigit():
+            error = "Nomor kunjungan harus berupa angka."
+        else:
+            try:
+                if peran == "petugas":
+                    data, peringatan = db.cari_kunjungan_petugas(int(id_kunjungan))
+                else:
+                    data = db.cari_kunjungan_analis(int(id_kunjungan))
+                if data is None and error is None:
+                    error = f"Kunjungan nomor {id_kunjungan} tidak ditemukan."
+            except (db.NodeTidakTersedia, db.AksesDitolak) as e:
+                error = str(e)
+
+    # Analis juga melihat daftar terbaru & rekap diagnosis (semua dari Node 2)
+    if peran == "analis":
+        try:
+            terbaru = db.kunjungan_terbaru_analis()
+            rekap = db.rekap_diagnosis_analis()
+        except db.NodeTidakTersedia as e:
+            error = error or str(e)
+
+    return render_template(
+        "cari.html",
+        peran=peran,
+        id_kunjungan=id_kunjungan,
+        data=data,
+        peringatan=peringatan,
+        error=error,
+        terbaru=terbaru,
+        rekap=rekap,
+    )
+
+
+@app.route("/uji-akses")
+@wajib_login("analis")
+def uji_akses():
+    """Demo wajib 2: analis mencoba membaca Node 1 dan ditolak database."""
+    ditolak, pesan = db.coba_baca_identitas_sebagai_analis()
+    flash(pesan, "info" if ditolak else "error")
+    return redirect(url_for("cari"))
+
+
+# ------------------------------------------------------------------
+# Tambah kunjungan (hanya petugas)
+# ------------------------------------------------------------------
+@app.route("/tambah", methods=["GET", "POST"])
+@wajib_login("petugas")
+def tambah():
+    form = request.form if request.method == "POST" else {}
+
+    if request.method == "POST":
+        wajib = ["id_puskesmas", "nama_pasien", "tanggal_lahir", "alamat",
+                 "tanggal_kunjungan", "keluhan", "diagnosis", "tindakan"]
+        kosong = [k for k in wajib if not form.get(k, "").strip()]
+        if kosong:
+            flash("Semua kolom wajib diisi.", "error")
+        elif form["tanggal_lahir"] > form["tanggal_kunjungan"]:
+            flash("Tanggal lahir tidak boleh setelah tanggal kunjungan.", "error")
+        else:
+            identitas = {
+                "id_puskesmas": int(form["id_puskesmas"]),
+                "nama_pasien": form["nama_pasien"].strip(),
+                "tanggal_lahir": form["tanggal_lahir"],
+                "alamat": form["alamat"].strip(),
+            }
+            klinis = {
+                "tanggal_kunjungan": form["tanggal_kunjungan"],
+                "keluhan": form["keluhan"].strip(),
+                "diagnosis": form["diagnosis"].strip(),
+                "tindakan": form["tindakan"].strip(),
+            }
+            try:
+                id_baru = db.tambah_kunjungan(identitas, klinis)
+                flash(
+                    f"Kunjungan nomor {id_baru} tersimpan: identitas di Node 1, "
+                    f"data klinis di Node 2.",
+                    "sukses",
+                )
+                return redirect(url_for("cari", id=id_baru))
+            except db.NodeTidakTersedia as e:
+                flash(str(e), "error")
+
+    try:
+        puskesmas = db.daftar_puskesmas()
+    except db.AksesDitolak:
+        puskesmas = []
+
+    return render_template(
+        "tambah.html",
+        peran=session["peran"],
+        puskesmas=puskesmas,
+        form=form,
+        hari_ini=date.today().isoformat(),
+    )
+
+
+# ------------------------------------------------------------------
+# Status node
+# ------------------------------------------------------------------
+@app.route("/status")
+@wajib_login()
+def status():
+    return render_template("status_node.html", peran=session["peran"], nodes=db.status_node())
+
+
+if __name__ == "__main__":
+    app.run(debug=True, port=int(os.getenv("PORT", "5000")))

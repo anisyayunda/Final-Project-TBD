@@ -1,0 +1,300 @@
+"""
+Lapisan akses database untuk 2 node PostgreSQL.
+
+Node 1 (identitas_db): kunjungan_identitas + foreign table + view kunjungan_lengkap
+Node 2 (klinis_db)   : kunjungan_klinis
+
+Aplikasi login ke database SEBAGAI peran pengguna (petugas / analis),
+jadi pembatasan akses benar-benar dijaga oleh GRANT di database,
+bukan hanya disembunyikan oleh aplikasi.
+"""
+import os
+from contextlib import contextmanager
+
+import psycopg2
+import psycopg2.extras
+
+# ------------------------------------------------------------------
+# Konfigurasi koneksi (bisa diubah lewat environment variable)
+# Port 5433 & 5434 = port yang dibuka docker-compose ke laptop
+# ------------------------------------------------------------------
+NODE = {
+    1: {
+        "host": os.getenv("NODE1_HOST", "localhost"),
+        "port": int(os.getenv("NODE1_PORT", "5433")),
+        "dbname": "identitas_db",
+    },
+    2: {
+        "host": os.getenv("NODE2_HOST", "localhost"),
+        "port": int(os.getenv("NODE2_PORT", "5434")),
+        "dbname": "klinis_db",
+    },
+}
+
+# Akun database per peran (sama dengan roles_node1.sql & roles_node2.sql)
+AKUN = {
+    "petugas": "petugas123",
+    "analis": "analis123",
+    "admin": "admin123",  # hanya dipakai halaman Status Node
+}
+
+# Batas waktu koneksi (detik) supaya node yang mati cepat terdeteksi
+CONNECT_TIMEOUT = 2
+
+
+class NodeTidakTersedia(Exception):
+    """Dilempar saat sebuah node mati / tidak bisa dihubungi."""
+
+    def __init__(self, node, pesan):
+        self.node = node
+        super().__init__(pesan)
+
+
+class AksesDitolak(Exception):
+    """Dilempar saat database menolak akses (GRANT tidak mengizinkan)."""
+
+
+PESAN_NODE_MATI = {
+    1: "Node 1 (data identitas) sedang tidak dapat diakses.",
+    2: "Node 2 (data klinis) sedang tidak dapat diakses.",
+}
+
+
+def koneksi(node, peran):
+    """Membuka koneksi ke node tertentu sebagai peran tertentu."""
+    cfg = NODE[node]
+    try:
+        return psycopg2.connect(
+            host=cfg["host"],
+            port=cfg["port"],
+            dbname=cfg["dbname"],
+            user=peran,
+            password=AKUN[peran],
+            connect_timeout=CONNECT_TIMEOUT,
+            cursor_factory=psycopg2.extras.RealDictCursor,
+        )
+    except psycopg2.OperationalError as e:
+        teks = str(e)
+        # Server hidup tapi peran ini tidak punya izin CONNECT (hasil GRANT/REVOKE)
+        if "permission denied" in teks or "CONNECT privilege" in teks:
+            raise AksesDitolak(
+                f"Peran '{peran}' tidak memiliki izin mengakses Node {node}."
+            ) from e
+        raise NodeTidakTersedia(node, PESAN_NODE_MATI[node]) from e
+
+
+@contextmanager
+def kursor(node, peran):
+    """Buka koneksi + cursor, commit jika sukses, rollback jika error,
+    lalu SELALU menutup koneksi."""
+    conn = koneksi(node, peran)
+    try:
+        with conn:
+            with conn.cursor() as cur:
+                yield cur
+    finally:
+        conn.close()
+
+
+def _error_dari_node2(e):
+    """Mengecek apakah error query berasal dari foreign table ke Node 2."""
+    return "node2_server" in str(e) or "could not connect" in str(e)
+
+
+# ------------------------------------------------------------------
+# Puskesmas (untuk dropdown formulir)
+# ------------------------------------------------------------------
+def daftar_puskesmas():
+    """Ambil daftar puskesmas. Tabel ini ada di kedua node, jadi coba
+    Node 1 dulu, lalu Node 2 jika Node 1 mati."""
+    for node in (1, 2):
+        try:
+            with kursor(node, "petugas") as cur:
+                cur.execute(
+                    "SELECT id_puskesmas, nama_puskesmas, kabupaten_kota "
+                    "FROM puskesmas ORDER BY id_puskesmas"
+                )
+                return cur.fetchall()
+        except NodeTidakTersedia:
+            continue
+    return []
+
+
+# ------------------------------------------------------------------
+# Cari kunjungan
+# ------------------------------------------------------------------
+def cari_kunjungan_petugas(id_kunjungan):
+    """Petugas: data lengkap lewat view global kunjungan_lengkap (Node 1).
+
+    Mengembalikan (data, peringatan):
+    - kedua node hidup  -> data lengkap, peringatan None
+    - Node 2 mati       -> hanya identitas, dengan peringatan
+    - Node 1 mati       -> hanya klinis (dibaca langsung dari Node 2), dengan peringatan
+    """
+    try:
+        conn = koneksi(1, "petugas")
+    except NodeTidakTersedia:
+        # Node 1 mati: identitas tidak bisa dibaca, ambil klinis saja dari Node 2
+        klinis = cari_kunjungan_analis(id_kunjungan)
+        return klinis, "Data identitas tidak tersedia karena Node 1 mati. Hanya data klinis yang ditampilkan."
+
+    try:
+        with conn, conn.cursor() as cur:
+            try:
+                cur.execute(
+                    """
+                    SELECT v.*, p.nama_puskesmas, p.kabupaten_kota
+                    FROM kunjungan_lengkap v
+                    JOIN puskesmas p USING (id_puskesmas)
+                    WHERE v.id_kunjungan = %s
+                    """,
+                    (id_kunjungan,),
+                )
+                return cur.fetchone(), None
+            except psycopg2.Error as e:
+                if not _error_dari_node2(e):
+                    raise
+                conn.rollback()
+
+            # Node 2 mati: view gagal karena butuh foreign table, ambil identitas saja
+            cur.execute(
+                """
+                SELECT i.*, p.nama_puskesmas, p.kabupaten_kota
+                FROM kunjungan_identitas i
+                JOIN puskesmas p USING (id_puskesmas)
+                WHERE i.id_kunjungan = %s
+                """,
+                (id_kunjungan,),
+            )
+            return cur.fetchone(), "Data klinis tidak tersedia karena Node 2 mati. Hanya data identitas yang ditampilkan."
+    finally:
+        conn.close()
+
+
+def cari_kunjungan_analis(id_kunjungan):
+    """Analis: hanya data klinis, langsung dari Node 2."""
+    with kursor(2, "analis") as cur:
+        cur.execute(
+            "SELECT id_kunjungan, tanggal_kunjungan, keluhan, diagnosis, tindakan "
+            "FROM kunjungan_klinis WHERE id_kunjungan = %s",
+            (id_kunjungan,),
+        )
+        return cur.fetchone()
+
+
+def kunjungan_terbaru_analis(batas=20):
+    """Analis: daftar kunjungan klinis terbaru (Node 2)."""
+    with kursor(2, "analis") as cur:
+        cur.execute(
+            "SELECT id_kunjungan, tanggal_kunjungan, keluhan, diagnosis, tindakan "
+            "FROM kunjungan_klinis ORDER BY id_kunjungan DESC LIMIT %s",
+            (batas,),
+        )
+        return cur.fetchall()
+
+
+def rekap_diagnosis_analis():
+    """Analis: jumlah kunjungan per diagnosis (bahan laporan, tanpa identitas)."""
+    with kursor(2, "analis") as cur:
+        cur.execute(
+            "SELECT diagnosis, COUNT(*) AS jumlah FROM kunjungan_klinis "
+            "GROUP BY diagnosis ORDER BY jumlah DESC"
+        )
+        return cur.fetchall()
+
+
+def coba_baca_identitas_sebagai_analis():
+    """Untuk demo: analis mencoba membuka Node 1 dan harus ditolak database.
+    Mengembalikan pesan hasil percobaan."""
+    try:
+        with kursor(1, "analis") as cur:
+            cur.execute("SELECT COUNT(*) FROM kunjungan_identitas")
+            return False, "Analis BISA membaca Node 1 (hak akses salah!)."
+    except AksesDitolak as e:
+        return True, f"Ditolak oleh database: {e}"
+    except NodeTidakTersedia as e:
+        return True, str(e)
+
+
+# ------------------------------------------------------------------
+# Tambah kunjungan
+# ------------------------------------------------------------------
+def tambah_kunjungan(identitas, klinis):
+    """Petugas menambah kunjungan baru dalam SATU transaksi di Node 1:
+    identitas masuk ke tabel lokal Node 1, klinis masuk ke Node 2 lewat
+    foreign table kunjungan_klinis_remote, dengan id_kunjungan yang sama.
+    Jika Node 2 gagal, seluruh transaksi dibatalkan (identitas tidak tersimpan).
+
+    Mengembalikan id_kunjungan yang baru.
+    """
+    conn = koneksi(1, "petugas")
+    try:
+        with conn:  # commit jika sukses, rollback jika error
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    WITH baru AS (
+                        INSERT INTO kunjungan_identitas
+                            (id_puskesmas, nama_pasien, tanggal_lahir, alamat)
+                        VALUES (%s, %s, %s, %s)
+                        RETURNING id_kunjungan
+                    )
+                    INSERT INTO kunjungan_klinis_remote
+                        (id_kunjungan, tanggal_kunjungan, keluhan, diagnosis, tindakan)
+                    SELECT id_kunjungan, %s, %s, %s, %s FROM baru
+                    RETURNING id_kunjungan
+                    """,
+                    (
+                        identitas["id_puskesmas"],
+                        identitas["nama_pasien"],
+                        identitas["tanggal_lahir"],
+                        identitas["alamat"],
+                        klinis["tanggal_kunjungan"],
+                        klinis["keluhan"],
+                        klinis["diagnosis"],
+                        klinis["tindakan"],
+                    ),
+                )
+                return cur.fetchone()["id_kunjungan"]
+    except psycopg2.Error as e:
+        if _error_dari_node2(e):
+            raise NodeTidakTersedia(
+                2, "Kunjungan gagal disimpan karena Node 2 mati. Tidak ada data yang tersimpan di kedua node."
+            ) from e
+        raise
+    finally:
+        conn.close()
+
+
+# ------------------------------------------------------------------
+# Status node
+# ------------------------------------------------------------------
+def status_node():
+    """Cek tiap node: hidup/mati dan jumlah baris tabelnya."""
+    hasil = []
+    daftar = [
+        (1, "Node 1 - Identitas", "kunjungan_identitas"),
+        (2, "Node 2 - Klinis", "kunjungan_klinis"),
+    ]
+    for node, nama, tabel in daftar:
+        cfg = NODE[node]
+        info = {
+            "node": node,
+            "nama": nama,
+            "alamat": f"{cfg['host']}:{cfg['port']}/{cfg['dbname']}",
+            "tabel": tabel,
+            "hidup": False,
+            "jumlah_baris": None,
+            "jumlah_puskesmas": None,
+        }
+        try:
+            with kursor(node, "admin") as cur:
+                cur.execute(f"SELECT COUNT(*) AS n FROM {tabel}")
+                info["jumlah_baris"] = cur.fetchone()["n"]
+                cur.execute("SELECT COUNT(*) AS n FROM puskesmas")
+                info["jumlah_puskesmas"] = cur.fetchone()["n"]
+                info["hidup"] = True
+        except (NodeTidakTersedia, AksesDitolak):
+            pass
+        hasil.append(info)
+    return hasil

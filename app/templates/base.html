@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block judul %}Kunjungan Puskesmas DIY{% endblock %}</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #f5f6f8; color: #222; }
+    nav { background: #1f6f5c; color: #fff; padding: 12px 24px; display: flex; gap: 18px; align-items: center; }
+    nav a { color: #fff; text-decoration: none; }
+    nav .kanan { margin-left: auto; }
+    main { max-width: 960px; margin: 24px auto; padding: 0 16px; }
+    .kartu { background: #fff; border-radius: 8px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #e5e5e5; }
+    .pesan { padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; }
+    .error { background: #fde8e8; color: #9b1c1c; }
+    .sukses { background: #e6f6ec; color: #1d6b3a; }
+    .info, .peringatan { background: #fff6dd; color: #7a5b00; }
+    .hidup { color: #1d6b3a; font-weight: bold; }
+    .mati { color: #9b1c1c; font-weight: bold; }
+    label { display: block; margin-top: 10px; font-weight: 600; }
+    input, select, textarea { width: 100%; padding: 7px; box-sizing: border-box; }
+    button { margin-top: 14px; padding: 8px 16px; background: #1f6f5c; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+    .dua-kolom { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  </style>
+</head>
+<body>
+  {% if peran %}
+  <nav>
+    <strong>Puskesmas DIY</strong>
+    <a href="{{ url_for('cari') }}">Cari Kunjungan</a>
+    {% if peran == 'petugas' %}<a href="{{ url_for('tambah') }}">Tambah Kunjungan</a>{% endif %}
+    {% if peran == 'analis' %}<a href="{{ url_for('uji_akses') }}">Uji Akses Node 1</a>{% endif %}
+    <a href="{{ url_for('status') }}">Status Node</a>
+    <span class="kanan">Login sebagai <b>{{ peran }}</b> · <a href="{{ url_for('logout') }}">Keluar</a></span>
+  </nav>
+  {% endif %}
+  <main>
+    {% with pesan = get_flashed_messages(with_categories=true) %}
+      {% for kategori, teks in pesan %}<div class="pesan {{ kategori }}">{{ teks }}</div>{% endfor %}
+    {% endwith %}
+    {% block isi %}{% endblock %}
+  </main>
+</body>
+</html>
