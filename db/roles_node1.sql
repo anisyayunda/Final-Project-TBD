@@ -23,6 +23,10 @@ GRANT USAGE, SELECT ON SEQUENCE kunjungan_identitas_id_kunjungan_seq TO petugas;
 -- Agar petugas bisa memakai view global (butuh fdw.sql sudah dijalankan)
 GRANT SELECT ON kunjungan_lengkap, kunjungan_klinis_remote TO petugas;
 
+-- Agar petugas bisa menambah data klinis ke Node 2 lewat foreign table
+-- (insert identitas + klinis dalam satu transaksi di Node 1)
+GRANT INSERT ON kunjungan_klinis_remote TO petugas;
+
 CREATE USER MAPPING IF NOT EXISTS FOR petugas
   SERVER node2_server
   OPTIONS (user 'petugas', password 'petugas123');

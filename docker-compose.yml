@@ -10,7 +10,11 @@ services:
       - "5433:5432"
     volumes:
       - node1_data:/var/lib/postgresql/data
-      - ./db/node1/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./db/node1/init.sql:/docker-entrypoint-initdb.d/01_init.sql
+      - ./db/node1/load.sql:/docker-entrypoint-initdb.d/02_load.sql
+      - ./db/fdw.sql:/docker-entrypoint-initdb.d/03_fdw.sql
+      - ./db/roles_node1.sql:/docker-entrypoint-initdb.d/04_roles.sql
+      - ./data:/data:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U admin -d identitas_db"]
       interval: 5s
@@ -28,7 +32,10 @@ services:
       - "5434:5432"
     volumes:
       - node2_data:/var/lib/postgresql/data
-      - ./db/node2/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./db/node2/init.sql:/docker-entrypoint-initdb.d/01_init.sql
+      - ./db/node2/load.sql:/docker-entrypoint-initdb.d/02_load.sql
+      - ./db/roles_node2.sql:/docker-entrypoint-initdb.d/03_roles.sql
+      - ./data:/data:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U admin -d klinis_db"]
       interval: 5s

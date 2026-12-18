@@ -46,6 +46,16 @@ KELUHAN = ["Demam", "Batuk", "Pusing", "Nyeri perut", "Diare", "Sesak napas", "N
 DIAGNOSIS = ["ISPA", "Gastritis", "Hipertensi", "Diabetes tipe 2", "Dispepsia", "Migrain", "Influenza", "Anemia"]
 TINDAKAN = ["Observasi", "Rawat jalan", "Rujuk", "Pemberian obat", "Edukasi", "Cek lab"]
 
+# Kecamatan contoh per kabupaten/kota, supaya alamat pasien berada di DIY
+KECAMATAN = {
+    "Kota Yogyakarta": ["Gondokusuman", "Umbulharjo", "Jetis", "Kotagede", "Mergangsan"],
+    "Sleman": ["Depok", "Mlati", "Ngaglik", "Gamping", "Kalasan"],
+    "Bantul": ["Kasihan", "Sewon", "Banguntapan", "Imogiri", "Pandak"],
+    "Kulon Progo": ["Wates", "Pengasih", "Sentolo", "Nanggulan", "Temon"],
+    "Gunungkidul": ["Wonosari", "Playen", "Semanu", "Karangmojo", "Patuk"],
+}
+kab_by_id = {p["id_puskesmas"]: p["kabupaten_kota"] for p in puskesmas_rows}
+
 tanggal_mulai = date(2024, 1, 1)
 
 identitas_rows = []
@@ -53,15 +63,20 @@ klinis_rows = []
 
 for id_k in range(1, JUMLAH_KUNJUNGAN + 1):
     id_ps = random.randint(1, 12)
-    tanggal_lahir = fake.date_of_birth(minimum_age=1, maximum_age=90)
     tanggal_kunjungan = tanggal_mulai + timedelta(days=random.randint(0, 364))
+    # Tanggal lahir dihitung mundur dari tanggal kunjungan (umur 1-90 tahun),
+    # jadi tidak ada kunjungan yang terjadi sebelum pasien lahir
+    umur_hari = random.randint(365, 90 * 365)
+    tanggal_lahir = tanggal_kunjungan - timedelta(days=umur_hari)
+    kab = kab_by_id[id_ps]
+    alamat = f"{fake.street_address()}, Kec. {random.choice(KECAMATAN[kab])}, {kab}, DI Yogyakarta"
 
     identitas_rows.append({
         "id_kunjungan": id_k,
         "id_puskesmas": id_ps,
         "nama_pasien": fake.name(),
         "tanggal_lahir": tanggal_lahir.isoformat(),
-        "alamat": fake.address().replace("\n", ", "),
+        "alamat": alamat,
     })
 
     klinis_rows.append({
