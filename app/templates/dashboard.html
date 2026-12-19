@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block judul %}Dashboard · Kunjungan Puskesmas DIY{% endblock %}
+
+{% block isi %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h1 class="h2 mb-1">Dashboard</h1>
+    <p class="text-redup mb-0">Ringkasan kunjungan dari dua node database terdistribusi.</p>
+  </div>
+  <a href="{{ url_for('tambah') }}" class="btn btn-hijau"><i class="bi bi-plus-lg"></i> Tambah kunjungan</a>
+</div>
+
+{% for teks in peringatan %}
+<div class="alert alert-warning d-flex align-items-center gap-2" role="alert">
+  <i class="bi bi-exclamation-triangle-fill fs-5"></i><div>{{ teks }}</div>
+</div>
+{% endfor %}
+
+{# Kartu angka #}
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-lg-3">
+    <div class="kartu p-3 p-lg-4 h-100">
+      <div class="small fw-semibold text-redup">Total kunjungan</div>
+      <div class="fs-2 fw-heavy mt-1">{{ total | angka }}</div>
+      <div class="small text-redup">Semua puskesmas</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="kartu p-3 p-lg-4 h-100">
+      <div class="small fw-semibold text-redup">Puskesmas</div>
+      <div class="fs-2 fw-heavy mt-1">{{ jumlah_puskesmas | angka }}</div>
+      <div class="small text-redup">5 kabupaten/kota DIY</div>
+    </div>
+  </div>
+  {% for n, label, tabel in [(node1, 'Node 1 · Identitas', 'kunjungan_identitas'), (node2, 'Node 2 · Klinis', 'kunjungan_klinis')] %}
+  <div class="col-sm-6 col-lg-3">
+    <div class="kartu p-3 p-lg-4 h-100">
+      <div class="d-flex justify-content-between align-items-center">
+        <span class="small fw-semibold text-redup">{{ label }}</span>
+        {% if n.hidup %}
+          <span class="small fw-bold" style="color: #11643F"><span class="titik titik-hidup"></span> Hidup</span>
+        {% else %}
+          <span class="small fw-bold" style="color: #7A1A12"><span class="titik titik-mati"></span> Mati</span>
+        {% endif %}
+      </div>
+      <div class="fs-2 fw-heavy mt-1 {{ '' if n.hidup else 'text-secondary' }}">{{ n.jumlah_baris | angka if n.hidup else '—' }}</div>
+      <div class="small text-redup">baris {{ tabel }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-4">
+  {# Tabel kunjungan terbaru #}
+  <div class="col-lg-8">
+    <section class="kartu p-3 p-lg-4 h-100">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="h5 mb-0">Kunjungan terbaru</h2>
+        <form action="{{ url_for('cari') }}" method="get" class="d-flex gap-2">
+          <label for="q" class="visually-hidden">Nomor kunjungan</label>
+          <input id="q" name="id" class="form-control form-control-sm" placeholder="Cari nomor kunjungan…" style="width: 210px">
+          <button type="submit" class="btn btn-hijau btn-sm px-3">Cari</button>
+        </form>
+      </div>
+      {% if terbaru %}
+      <div class="table-responsive">
+        <table class="table table-app align-middle mb-0">
+          <thead><tr><th>No.</th><th>Nama pasien</th><th>Puskesmas</th><th>Tanggal</th><th>Diagnosis</th></tr></thead>
+          <tbody>
+            {% for r in terbaru %}
+            <tr>
+              <td class="fw-bold"><a href="{{ url_for('cari', id=r.id_kunjungan) }}">{{ r.id_kunjungan }}</a></td>
+              <td>{{ r.nama_pasien }}</td>
+              <td>{{ r.nama_puskesmas }}</td>
+              <td class="nowrap">{{ r.tanggal_kunjungan | tgl }}</td>
+              <td><span class="pil-diagnosis">{{ r.diagnosis }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="kartu-mati p-4 text-center"><i class="bi bi-lock fs-3"></i><div class="fw-bold mt-1">Data tidak tersedia</div></div>
+      {% endif %}
+    </section>
+  </div>
+
+  {# Grafik kunjungan per wilayah #}
+  <div class="col-lg-4">
+    <section class="kartu p-3 p-lg-4 h-100">
+      <h2 class="h5 mb-3">Kunjungan per wilayah</h2>
+      {% if per_wilayah %}
+      <div class="d-flex flex-column gap-3 small">
+        {% for w in per_wilayah %}
+        <div>
+          <div class="d-flex justify-content-between"><span>{{ w.kabupaten_kota }}</span><b>{{ w.jumlah | angka }}</b></div>
+          <div class="bar mt-1"><div style="width: {{ w.persen }}%"></div></div>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="small text-redup mt-3 mb-0">Dihitung dari data identitas di Node 1.</p>
+      {% else %}
+      <div class="kartu-mati p-4 text-center"><i class="bi bi-lock fs-3"></i><div class="fw-bold mt-1">Data tidak tersedia</div></div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

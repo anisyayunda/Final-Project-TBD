@@ -1,38 +1,81 @@
 {% extends "base.html" %}
+{% block judul %}Tambah Kunjungan · Kunjungan Puskesmas DIY{% endblock %}
+
 {% block isi %}
-<form method="post" class="kartu">
-  <h2>Tambah Kunjungan</h2>
-  <div class="dua-kolom">
-    <div>
-      <h4>Identitas → Node 1</h4>
-      <label>Puskesmas</label>
-      <select name="id_puskesmas" required>
-        <option value="">-- pilih --</option>
-        {% for p in puskesmas %}
-        <option value="{{ p.id_puskesmas }}" {% if form.get('id_puskesmas') == p.id_puskesmas|string %}selected{% endif %}>
-          {{ p.nama_puskesmas }} ({{ p.kabupaten_kota }})
-        </option>
-        {% endfor %}
-      </select>
-      <label>Nama pasien</label>
-      <input name="nama_pasien" value="{{ form.get('nama_pasien', '') }}" required>
-      <label>Tanggal lahir</label>
-      <input type="date" name="tanggal_lahir" value="{{ form.get('tanggal_lahir', '') }}" required>
-      <label>Alamat</label>
-      <textarea name="alamat" rows="3" required>{{ form.get('alamat', '') }}</textarea>
+<div class="mb-4">
+  <h1 class="h2 mb-1">Tambah kunjungan</h1>
+  <p class="text-redup mb-0">Disimpan dalam satu transaksi. Jika salah satu node gagal, tidak ada data yang tersimpan.</p>
+</div>
+
+<form method="post">
+  <div class="row g-4">
+    {# Identitas -> Node 1 #}
+    <div class="col-lg-6">
+      <section class="kartu h-100">
+        <header class="kartu-kepala kepala-identitas">
+          <span><i class="bi bi-person-vcard me-2"></i>Identitas pasien</span>
+          <span class="label-node">→ NODE 1</span>
+        </header>
+        <div class="p-3 p-lg-4 d-flex flex-column gap-3">
+          <div>
+            <label for="id_puskesmas" class="form-label">Puskesmas</label>
+            <select id="id_puskesmas" name="id_puskesmas" class="form-select" required>
+              <option value="">-- pilih puskesmas --</option>
+              {% for p in puskesmas %}
+              <option value="{{ p.id_puskesmas }}" {% if form.get('id_puskesmas') == p.id_puskesmas|string %}selected{% endif %}>
+                {{ p.nama_puskesmas }} ({{ p.kabupaten_kota }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="nama_pasien" class="form-label">Nama pasien</label>
+            <input id="nama_pasien" name="nama_pasien" class="form-control" value="{{ form.get('nama_pasien', '') }}" placeholder="Nama lengkap" required>
+          </div>
+          <div>
+            <label for="tanggal_lahir" class="form-label">Tanggal lahir</label>
+            <input id="tanggal_lahir" type="date" name="tanggal_lahir" class="form-control" value="{{ form.get('tanggal_lahir', '') }}" max="{{ hari_ini }}" required>
+          </div>
+          <div>
+            <label for="alamat" class="form-label">Alamat</label>
+            <textarea id="alamat" name="alamat" rows="3" class="form-control" placeholder="Jalan, kecamatan, kabupaten/kota" required>{{ form.get('alamat', '') }}</textarea>
+          </div>
+        </div>
+      </section>
     </div>
-    <div>
-      <h4>Data klinis → Node 2</h4>
-      <label>Tanggal kunjungan</label>
-      <input type="date" name="tanggal_kunjungan" value="{{ form.get('tanggal_kunjungan', hari_ini) }}" required>
-      <label>Keluhan</label>
-      <input name="keluhan" value="{{ form.get('keluhan', '') }}" required>
-      <label>Diagnosis</label>
-      <input name="diagnosis" value="{{ form.get('diagnosis', '') }}" required>
-      <label>Tindakan</label>
-      <input name="tindakan" value="{{ form.get('tindakan', '') }}" required>
+
+    {# Data klinis -> Node 2 #}
+    <div class="col-lg-6">
+      <section class="kartu h-100">
+        <header class="kartu-kepala kepala-klinis">
+          <span><i class="bi bi-clipboard2-pulse me-2"></i>Data klinis</span>
+          <span class="label-node">→ NODE 2</span>
+        </header>
+        <div class="p-3 p-lg-4 d-flex flex-column gap-3">
+          <div>
+            <label for="tanggal_kunjungan" class="form-label">Tanggal kunjungan</label>
+            <input id="tanggal_kunjungan" type="date" name="tanggal_kunjungan" class="form-control" value="{{ form.get('tanggal_kunjungan', hari_ini) }}" required>
+          </div>
+          <div>
+            <label for="keluhan" class="form-label">Keluhan</label>
+            <input id="keluhan" name="keluhan" class="form-control" value="{{ form.get('keluhan', '') }}" placeholder="Contoh: Demam" required>
+          </div>
+          <div>
+            <label for="diagnosis" class="form-label">Diagnosis</label>
+            <input id="diagnosis" name="diagnosis" class="form-control" value="{{ form.get('diagnosis', '') }}" placeholder="Contoh: ISPA" required>
+          </div>
+          <div>
+            <label for="tindakan" class="form-label">Tindakan</label>
+            <input id="tindakan" name="tindakan" class="form-control" value="{{ form.get('tindakan', '') }}" placeholder="Contoh: Pemberian obat" required>
+          </div>
+        </div>
+      </section>
     </div>
   </div>
-  <button type="submit">Simpan ke kedua node</button>
+
+  <div class="d-flex flex-wrap justify-content-end gap-2 mt-4">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-light border px-4 fw-bold">Batal</a>
+    <button type="submit" class="btn btn-hijau px-4"><i class="bi bi-database-check"></i> Simpan ke kedua node</button>
+  </div>
 </form>
 {% endblock %}

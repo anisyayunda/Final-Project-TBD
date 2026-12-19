@@ -1,20 +1,84 @@
 {% extends "base.html" %}
+{% block judul %}Status Node · Kunjungan Puskesmas DIY{% endblock %}
+
 {% block isi %}
-<div class="kartu">
-  <h2>Status Node</h2>
-  <table>
-    <tr><th>Node</th><th>Alamat</th><th>Status</th><th>Tabel</th><th>Jumlah baris</th><th>Puskesmas</th></tr>
-    {% for n in nodes %}
-    <tr>
-      <td>{{ n.nama }}</td>
-      <td><code>{{ n.alamat }}</code></td>
-      <td>{% if n.hidup %}<span class="hidup">● Hidup</span>{% else %}<span class="mati">● Mati</span>{% endif %}</td>
-      <td>{{ n.tabel }}</td>
-      <td>{{ n.jumlah_baris if n.hidup else '-' }}</td>
-      <td>{{ n.jumlah_puskesmas if n.hidup else '-' }}</td>
-    </tr>
-    {% endfor %}
-  </table>
-  <p><a href="{{ url_for('status') }}">Muat ulang</a></p>
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h1 class="h2 mb-1">Status node</h1>
+    <p class="text-redup mb-0">Diperiksa setiap halaman dimuat, batas waktu koneksi 2 detik.</p>
+  </div>
+  <a href="{{ url_for('status') }}" class="btn btn-garis"><i class="bi bi-arrow-clockwise"></i> Muat ulang</a>
 </div>
+
+<div class="row g-4 mb-4">
+  {% for n in nodes %}
+  {% set warna_node = '#1E3F8F' if n.node == 1 else '#0A4D41' %}
+  <div class="col-lg-6">
+    <section class="kartu p-4 h-100 d-flex flex-column gap-3" {% if not n.hidup %}style="border: 2px solid #F3B8B2"{% endif %}>
+      <div class="d-flex justify-content-between align-items-start gap-2">
+        <div>
+          <div class="small fw-heavy" style="color: {{ warna_node }}; letter-spacing: 0.06em">NODE {{ n.node }}</div>
+          <div class="fs-4 fw-heavy">{{ 'Identitas pasien' if n.node == 1 else 'Data klinis' }}</div>
+        </div>
+        {% if n.hidup %}
+          <span class="pil-status status-hidup"><span class="titik titik-hidup"></span>Hidup</span>
+        {% else %}
+          <span class="pil-status status-mati"><span class="titik titik-mati"></span>Mati</span>
+        {% endif %}
+      </div>
+
+      {% if n.hidup %}
+        <div class="display-6 fw-heavy">{{ n.jumlah_baris | angka }} <span class="fs-6 fw-semibold text-redup">baris</span></div>
+      {% else %}
+        <div class="display-6 fw-heavy text-secondary">—</div>
+      {% endif %}
+
+      <dl class="row small mb-0">
+        <dt class="col-4 text-redup fw-normal">Alamat</dt><dd class="col-8 font-monospace">{{ n.alamat }}</dd>
+        <dt class="col-4 text-redup fw-normal">Tabel</dt><dd class="col-8">{{ n.tabel }}</dd>
+        <dt class="col-4 text-redup fw-normal">Puskesmas</dt><dd class="col-8 mb-0">{{ n.jumlah_puskesmas if n.hidup else 'Tidak dapat dihitung' }}</dd>
+      </dl>
+    </section>
+  </div>
+  {% endfor %}
+</div>
+
+{# Penjelasan otomatis untuk demo "matikan satu node" #}
+{% set node1_hidup = nodes[0].hidup %}
+{% set node2_hidup = nodes[1].hidup %}
+{% if not node1_hidup or not node2_hidup %}
+<section class="kartu p-4">
+  {% if not node1_hidup and not node2_hidup %}
+    <h2 class="h5 mb-0"><i class="bi bi-exclamation-octagon text-danger"></i> Kedua node mati: tidak ada data yang dapat diakses.</h2>
+  {% else %}
+    <h2 class="h5 mb-3">Yang masih bisa diakses saat Node {{ 1 if not node1_hidup else 2 }} mati</h2>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div class="rounded-3 p-3 h-100 status-hidup">
+          <div class="fw-heavy mb-2"><i class="bi bi-check-circle"></i> Masih bisa</div>
+          {% if not node1_hidup %}
+            <div>Analis membaca data klinis dan rekap diagnosis</div>
+            <div>Petugas melihat data klinis sebuah kunjungan</div>
+          {% else %}
+            <div>Petugas melihat identitas pasien</div>
+            <div>Dashboard: jumlah kunjungan per wilayah</div>
+          {% endif %}
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="rounded-3 p-3 h-100 status-mati">
+          <div class="fw-heavy mb-2"><i class="bi bi-x-circle"></i> Tidak bisa</div>
+          {% if not node1_hidup %}
+            <div>Melihat nama, tanggal lahir dan alamat pasien</div>
+            <div>Menambah kunjungan baru dan memakai view kunjungan_lengkap</div>
+          {% else %}
+            <div>Melihat data klinis (keluhan, diagnosis, tindakan)</div>
+            <div>Menambah kunjungan baru dan memakai view kunjungan_lengkap</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+</section>
+{% endif %}
 {% endblock %}

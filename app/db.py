@@ -298,3 +298,58 @@ def status_node():
             pass
         hasil.append(info)
     return hasil
+
+
+# ------------------------------------------------------------------
+# Dashboard petugas
+# ------------------------------------------------------------------
+def dashboard_petugas(batas=5):
+    """Data untuk halaman Dashboard petugas.
+
+    Setiap bagian diambil terpisah, supaya jika satu node mati
+    bagian lain tetap bisa tampil. Mengembalikan dict:
+      nodes       : hasil status_node() (hidup/mati + jumlah baris)
+      terbaru     : kunjungan terbaru dari view kunjungan_lengkap (butuh 2 node)
+      per_wilayah : jumlah kunjungan per kabupaten/kota (Node 1)
+      peringatan  : daftar pesan jika ada bagian yang tidak bisa dimuat
+    """
+    hasil = {"nodes": status_node(), "terbaru": [], "per_wilayah": [], "peringatan": []}
+
+    try:
+        with kursor(1, "petugas") as cur:
+            cur.execute(
+                """
+                SELECT p.kabupaten_kota, COUNT(*) AS jumlah
+                FROM kunjungan_identitas i
+                JOIN puskesmas p USING (id_puskesmas)
+                GROUP BY p.kabupaten_kota
+                ORDER BY jumlah DESC
+                """
+            )
+            hasil["per_wilayah"] = cur.fetchall()
+    except NodeTidakTersedia as e:
+        hasil["peringatan"].append(str(e))
+        return hasil
+
+    try:
+        with kursor(1, "petugas") as cur:
+            cur.execute(
+                """
+                SELECT v.id_kunjungan, v.nama_pasien, v.tanggal_kunjungan,
+                       v.diagnosis, p.nama_puskesmas
+                FROM kunjungan_lengkap v
+                JOIN puskesmas p USING (id_puskesmas)
+                ORDER BY v.id_kunjungan DESC
+                LIMIT %s
+                """,
+                (batas,),
+            )
+            hasil["terbaru"] = cur.fetchall()
+    except psycopg2.Error as e:
+        if not _error_dari_node2(e):
+            raise
+        hasil["peringatan"].append(
+            "Daftar kunjungan terbaru tidak tersedia karena Node 2 (data klinis) mati."
+        )
+
+    return hasil

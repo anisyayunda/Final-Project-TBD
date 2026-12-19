@@ -1,13 +1,95 @@
 {% extends "base.html" %}
-{% block isi %}
-<div class="kartu" style="max-width:360px;margin:60px auto;">
-  <h2>Masuk</h2>
-  <form method="post">
-    <label>Username</label>
-    <input name="username" placeholder="petugas atau analis" required autofocus>
-    <label>Password</label>
-    <input name="password" type="password" required>
-    <button type="submit">Masuk</button>
-  </form>
+{% from "_lambang.html" import lambang %}
+{% block judul %}Masuk · Kunjungan Puskesmas DIY{% endblock %}
+
+{% block halaman %}
+<div class="container-fluid">
+  <div class="row min-vh-100">
+    {# Panel kiri: identitas aplikasi & konsep dua node #}
+    <section class="col-lg-6 d-flex flex-column justify-content-between gap-5 p-4 p-lg-5 text-white" style="background: var(--hijau)">
+      <div class="d-flex align-items-center gap-3">
+        {{ lambang(56) }}
+        <span class="d-flex flex-column lh-sm">
+          <span class="fw-heavy" style="font-size: 20px">Kunjungan Puskesmas</span>
+          <span class="brand-sub" style="font-size: 14px">Daerah Istimewa Yogyakarta</span>
+        </span>
+      </div>
+      <div style="max-width: 460px">
+        <h1 class="display-6 fw-heavy lh-sm mb-3">Data kunjungan aman, terpisah di dua server.</h1>
+        <p class="fs-6 mb-0" style="color: #D6F2E8; line-height: 1.6">
+          Identitas pasien disimpan di Node 1 dan data klinis di Node 2.
+          Setiap peran hanya bisa membaca data yang diizinkan oleh database.
+        </p>
+      </div>
+      <div class="row g-3">
+        <div class="col-sm-6">
+          <div class="rounded-3 p-3" style="background: rgba(255,255,255,0.12)">
+            <div class="small fw-bold" style="color: #D6F2E8; letter-spacing: 0.06em">NODE 1</div>
+            <div class="fw-bold mt-1"><i class="bi bi-person-vcard"></i> Identitas pasien</div>
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="rounded-3 p-3" style="background: rgba(255,255,255,0.12)">
+            <div class="small fw-bold" style="color: #D6F2E8; letter-spacing: 0.06em">NODE 2</div>
+            <div class="fw-bold mt-1"><i class="bi bi-clipboard2-pulse"></i> Data klinis</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {# Panel kanan: form masuk #}
+    <section class="col-lg-6 d-flex align-items-center justify-content-center p-4">
+      <div class="w-100" style="max-width: 400px">
+        {% with pesan = get_flashed_messages(with_categories=true) %}
+          {% for kategori, teks in pesan %}
+          <div class="alert alert-danger d-flex align-items-center gap-2"><i class="bi bi-exclamation-octagon-fill"></i>{{ teks }}</div>
+          {% endfor %}
+        {% endwith %}
+
+        <form method="post" class="kartu p-4 d-flex flex-column gap-3">
+          <div>
+            <h2 class="h4 mb-1">Masuk</h2>
+            <p class="text-redup small mb-0">Gunakan akun petugas atau analis.</p>
+          </div>
+          <div>
+            <label for="username" class="form-label">Username</label>
+            <input id="username" name="username" class="form-control" placeholder="petugas atau analis" required autofocus>
+          </div>
+          <div>
+            <label for="password" class="form-label">Password</label>
+            <div class="input-group">
+              <input id="password" name="password" type="password" class="form-control" required>
+              <button type="button" id="tombol-sandi" class="btn border" style="border-color: #CBD5D2 !important; border-radius: 0 10px 10px 0; color: var(--redup)"
+                      aria-label="Tampilkan sandi" aria-pressed="false" title="Tampilkan sandi">
+                <i class="bi bi-eye" id="ikon-sandi"></i>
+              </button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-hijau w-100 py-2">Masuk</button>
+          <div class="rounded-3 p-3 small" style="background: var(--latar); line-height: 1.7">
+            <b>Akun demo</b><br>
+            petugas / petugas123 — data lengkap<br>
+            analis / analis123 — data klinis saja
+          </div>
+        </form>
+      </div>
+    </section>
+  </div>
 </div>
+
+<script>
+  // Tombol mata: tampilkan / sembunyikan sandi
+  document.getElementById('tombol-sandi').addEventListener('click', function () {
+    const input = document.getElementById('password');
+    const ikon = document.getElementById('ikon-sandi');
+    const tampil = input.type === 'password';
+    input.type = tampil ? 'text' : 'password';
+    ikon.className = tampil ? 'bi bi-eye-slash' : 'bi bi-eye';
+    const label = tampil ? 'Sembunyikan sandi' : 'Tampilkan sandi';
+    this.setAttribute('aria-label', label);
+    this.setAttribute('title', label);
+    this.setAttribute('aria-pressed', tampil ? 'true' : 'false');
+    input.focus();
+  });
+</script>
 {% endblock %}

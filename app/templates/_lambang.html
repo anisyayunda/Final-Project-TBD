@@ -1,0 +1,9 @@
+{# Lambang aplikasi (orisinal, bukan logo resmi instansi).
+   Pakai di template lain: {% from "_lambang.html" import lambang %} lalu {{ lambang(40) }} #}
+{% macro lambang(ukuran=40) -%}
+<svg width="{{ ukuran }}" height="{{ ukuran }}" viewBox="0 0 40 40" aria-hidden="true" class="flex-shrink-0">
+  <rect width="40" height="40" rx="11" fill="#FFFFFF"></rect>
+  <path d="M16 8h8v8h8v8h-8v8h-8v-8H8v-8h8z" fill="#0F6E5F"></path>
+  <circle cx="31.5" cy="31.5" r="4.5" fill="#F2B84B"></circle>
+</svg>
+{%- endmacro %}
