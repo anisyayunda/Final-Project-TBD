@@ -1,84 +1,210 @@
 {% extends "base.html" %}
-{% from "_lambang.html" import lambang %}
-{% block judul %}Masuk · Kunjungan Puskesmas DIY{% endblock %}
+{% from "_lambang.html" import lambang, ikon_tugu, ornamen_kawung %}
+{% block judul %}Masuk · Sistem Informasi Puskesmas DIY{% endblock %}
 
 {% block halaman %}
-<div class="container-fluid">
-  <div class="row min-vh-100">
-    {# Panel kiri: identitas aplikasi & konsep dua node #}
-    <section class="col-lg-6 d-flex flex-column justify-content-between gap-5 p-4 p-lg-5 text-white" style="background: var(--hijau)">
-      <div class="d-flex align-items-center gap-3">
-        {{ lambang(56) }}
-        <span class="d-flex flex-column lh-sm">
-          <span class="fw-heavy" style="font-size: 20px">Kunjungan Puskesmas</span>
-          <span class="brand-sub" style="font-size: 14px">Daerah Istimewa Yogyakarta</span>
-        </span>
-      </div>
-      <div style="max-width: 460px">
-        <h1 class="display-6 fw-heavy lh-sm mb-3">Data kunjungan aman, terpisah di dua server.</h1>
-        <p class="fs-6 mb-0" style="color: #D6F2E8; line-height: 1.6">
-          Identitas pasien disimpan di Node 1 dan data klinis di Node 2.
-          Setiap peran hanya bisa membaca data yang diizinkan oleh database.
-        </p>
-      </div>
-      <div class="row g-3">
-        <div class="col-sm-6">
-          <div class="rounded-3 p-3" style="background: rgba(255,255,255,0.12)">
-            <div class="small fw-bold" style="color: #D6F2E8; letter-spacing: 0.06em">NODE 1</div>
-            <div class="fw-bold mt-1"><i class="bi bi-person-vcard"></i> Identitas pasien</div>
+<style>
+  .login-wrapper { min-height: 100vh; background: var(--latar); }
+  .login-hero {
+    position: relative;
+    overflow: hidden;
+    background: #063C33;
+    min-height: 310px;
+  }
+  .login-hero-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 42%;
+    transform: scale(1.01);
+  }
+  .login-hero-scrim {
+    position: absolute;
+    inset: 0;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23F3D089' stroke-opacity='0.06' stroke-width='1'%3E%3Ccircle cx='32' cy='32' r='10'/%3E%3Cellipse cx='32' cy='16' rx='6.5' ry='10'/%3E%3Cellipse cx='32' cy='48' rx='6.5' ry='10'/%3E%3Cellipse cx='16' cy='32' rx='10' ry='6.5'/%3E%3Cellipse cx='48' cy='32' rx='10' ry='6.5'/%3E%3C/g%3E%3C/svg%3E"),
+      linear-gradient(180deg, rgba(6, 48, 41, 0.78) 0%, rgba(7, 56, 48, 0.14) 38%, rgba(7, 56, 48, 0.22) 56%, rgba(5, 36, 31, 0.92) 100%);
+  }
+  .login-hero-content { position: relative; z-index: 2; height: 100%; }
+  .hero-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(246, 216, 142, 0.32);
+    backdrop-filter: blur(10px);
+    color: #FFFFFF;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .login-panel {
+    position: relative;
+    background-color: var(--latar);
+    background-image:
+      radial-gradient(circle at 85% 15%, rgba(20, 154, 131, 0.09) 0%, transparent 45%),
+      radial-gradient(circle at 12% 90%, rgba(201, 151, 56, 0.1) 0%, transparent 42%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23C99738' stroke-opacity='0.065' stroke-width='1'%3E%3Ccircle cx='32' cy='32' r='11'/%3E%3Cellipse cx='32' cy='16' rx='7' ry='11'/%3E%3Cellipse cx='32' cy='48' rx='7' ry='11'/%3E%3Cellipse cx='16' cy='32' rx='11' ry='7'/%3E%3Cellipse cx='48' cy='32' rx='11' ry='7'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  .login-card {
+    background: var(--permukaan);
+    border: 1px solid var(--garis);
+    border-radius: 24px;
+    box-shadow: var(--bayangan-angkat);
+    color: var(--teks);
+  }
+  .login-card-bar {
+    height: 4px;
+    border-radius: 24px 24px 0 0;
+    background: linear-gradient(90deg, var(--emas) 0%, var(--emas-terang) 45%, var(--hijau-cerah) 100%);
+  }
+  @media (min-width: 992px) {
+    .login-hero { min-height: 100vh; }
+  }
+</style>
+
+<div class="container-fluid p-0 login-wrapper">
+  <div class="row g-0 min-vh-100">
+    {# Panel kiri: foto puskesmas + identitas Daerah Istimewa Yogyakarta #}
+    <section class="col-lg-6 col-xl-7 login-hero d-flex flex-column text-white">
+      <img src="{{ url_for('static', filename='login-puskesmas.jpg') }}" alt="Suasana pelayanan modern Puskesmas DI Yogyakarta" class="login-hero-img">
+      <div class="login-hero-scrim"></div>
+
+      <div class="login-hero-content d-flex flex-column justify-content-between p-4 p-lg-5 gap-5">
+        <div class="d-flex align-items-center justify-content-between gap-3">
+          <div class="d-flex align-items-center gap-3">
+            {{ lambang(50) }}
+            <div class="lh-sm">
+              <div class="fw-heavy" style="font-size: 20px; letter-spacing: -0.02em">Puskesmas DIY</div>
+              <div style="font-size: 13px; color: #F2D898; font-weight: 600">Daerah Istimewa Yogyakarta</div>
+            </div>
           </div>
+          <span class="d-none d-sm-inline-flex hero-pill py-1 px-3" style="font-size: 11.5px">
+            {{ ikon_tugu(15, '#F6D88E') }} Jogja Istimewa
+          </span>
         </div>
-        <div class="col-sm-6">
-          <div class="rounded-3 p-3" style="background: rgba(255,255,255,0.12)">
-            <div class="small fw-bold" style="color: #D6F2E8; letter-spacing: 0.06em">NODE 2</div>
-            <div class="fw-bold mt-1"><i class="bi bi-clipboard2-pulse"></i> Data klinis</div>
+
+        <div class="mt-auto" style="max-width: 540px">
+          <div class="d-inline-flex align-items-center gap-2 mb-3 px-3 py-1 rounded-pill" style="background: rgba(224, 178, 82, 0.24); border: 1px solid rgba(246, 216, 142, 0.42); font-size: 12px; font-weight: 700; color: #FFE8A8">
+            {{ ikon_tugu(14, '#FFE8A8') }} Dinas Kesehatan Daerah Istimewa Yogyakarta
+          </div>
+          <h1 class="display-6 fw-heavy lh-sm mb-3 text-white">
+            Pelayanan Pasien yang Ramah, Tertata, dan Istimewa.
+          </h1>
+          <p class="mb-4" style="color: rgba(235, 250, 245, 0.92); font-size: 15px; line-height: 1.65">
+            Portal layanan terpadu untuk pencatatan kunjungan dan rekam medis puskesmas di
+            Kota Yogyakarta, Sleman, Bantul, Kulon Progo, dan Gunungkidul.
+          </p>
+
+          <div class="d-flex flex-wrap gap-2">
+            <span class="hero-pill"><i class="bi bi-hospital" style="color: #F6D88E"></i> 12 Unit Puskesmas</span>
+            <span class="hero-pill"><i class="bi bi-geo-alt" style="color: #F6D88E"></i> 5 Kabupaten / Kota</span>
+            <span class="hero-pill"><i class="bi bi-shield-check" style="color: #8FEEC5"></i> Privasi Pasien Terjaga</span>
           </div>
         </div>
       </div>
     </section>
 
-    {# Panel kanan: form masuk #}
-    <section class="col-lg-6 d-flex align-items-center justify-content-center p-4">
-      <div class="w-100" style="max-width: 400px">
+    {# Panel kanan: form masuk + tombol tema #}
+    <section class="col-lg-6 col-xl-5 login-panel d-flex flex-column align-items-center justify-content-center p-4 p-lg-5">
+      <div class="position-absolute top-0 end-0 p-3 p-lg-4">
+        <button type="button" class="btn-tema tombol-tema" aria-label="Ganti tema gelap atau terang">
+          <i class="bi bi-moon-stars-fill ikon-tema"></i>
+          <span class="label-tema">Mode Gelap</span>
+        </button>
+      </div>
+
+      <div class="w-100 mt-5 mt-lg-0" style="max-width: 430px">
         {% with pesan = get_flashed_messages(with_categories=true) %}
           {% for kategori, teks in pesan %}
-          <div class="alert alert-danger d-flex align-items-center gap-2"><i class="bi bi-exclamation-octagon-fill"></i>{{ teks }}</div>
+          <div class="alert alert-danger d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-exclamation-octagon-fill"></i><span>{{ teks }}</span>
+          </div>
           {% endfor %}
         {% endwith %}
 
-        <form method="post" class="kartu p-4 d-flex flex-column gap-3">
-          <div>
-            <h2 class="h4 mb-1">Masuk</h2>
-            <p class="text-redup small mb-0">Gunakan akun petugas atau analis.</p>
-          </div>
-          <div>
-            <label for="username" class="form-label">Username</label>
-            <input id="username" name="username" class="form-control" placeholder="petugas atau analis" required autofocus>
-          </div>
-          <div>
-            <label for="password" class="form-label">Password</label>
-            <div class="input-group">
-              <input id="password" name="password" type="password" class="form-control" required>
-              <button type="button" id="tombol-sandi" class="btn border" style="border-color: #CBD5D2 !important; border-radius: 0 10px 10px 0; color: var(--redup)"
-                      aria-label="Tampilkan sandi" aria-pressed="false" title="Tampilkan sandi">
-                <i class="bi bi-eye" id="ikon-sandi"></i>
+        <div class="login-card overflow-hidden">
+          <div class="login-card-bar"></div>
+          <div class="p-4 p-sm-5">
+            <div class="mb-4">
+              <div class="d-flex align-items-center justify-content-between mb-3">
+                <div class="d-inline-flex align-items-center justify-content-center ikon-teal" style="width: 48px; height: 48px; border-radius: 14px; font-size: 22px">
+                  <i class="bi bi-person-badge"></i>
+                </div>
+                {{ ornamen_kawung() }}
+              </div>
+              <h2 class="h3 fw-heavy mb-1">Sugeng Rawuh</h2>
+              <p class="text-redup small mb-0">Selamat datang · Silakan masuk dengan akun petugas atau analis Anda.</p>
+            </div>
+
+            <form method="post" class="d-flex flex-column gap-3">
+              <div>
+                <label for="username" class="form-label">Username</label>
+                <div class="input-group input-ikon">
+                  <span class="input-group-text"><i class="bi bi-person"></i></span>
+                  <input id="username" name="username" class="form-control" placeholder="Masukkan username" required autofocus>
+                </div>
+              </div>
+
+              <div>
+                <label for="password" class="form-label">Password</label>
+                <div class="input-group input-ikon">
+                  <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                  <input id="password" name="password" type="password" class="form-control" placeholder="Masukkan password" required style="border-radius: 0; border-right: 0">
+                  <button type="button" id="tombol-sandi" class="btn btn-mata"
+                          aria-label="Tampilkan sandi" aria-pressed="false" title="Tampilkan sandi">
+                    <i class="bi bi-eye" id="ikon-sandi"></i>
+                  </button>
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-hijau w-100 py-2 mt-2 d-flex align-items-center justify-content-center gap-2" style="font-size: 15px">
+                <span>Masuk ke Portal</span>
+                <i class="bi bi-arrow-right"></i>
               </button>
+            </form>
+
+            <div class="mt-4 pt-4 border-top border-tema">
+              <div class="small fw-bold text-redup mb-2" style="font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase">
+                Akses Cepat Demo
+              </div>
+              <div class="row g-2">
+                <div class="col-6">
+                  <button type="button" class="chip-akun" data-user="petugas" data-pass="petugas123">
+                    <div class="d-flex align-items-center gap-2">
+                      <i class="bi bi-person-check-fill text-hijau"></i>
+                      <span class="fw-bold small">Petugas</span>
+                    </div>
+                    <div class="text-redup" style="font-size: 11.5px">Layanan lengkap</div>
+                  </button>
+                </div>
+                <div class="col-6">
+                  <button type="button" class="chip-akun" data-user="analis" data-pass="analis123">
+                    <div class="d-flex align-items-center gap-2">
+                      <i class="bi bi-clipboard2-data-fill text-emas"></i>
+                      <span class="fw-bold small">Analis</span>
+                    </div>
+                    <div class="text-redup" style="font-size: 11.5px">Data klinis &amp; rekap</div>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
-          <button type="submit" class="btn btn-hijau w-100 py-2">Masuk</button>
-          <div class="rounded-3 p-3 small" style="background: var(--latar); line-height: 1.7">
-            <b>Akun demo</b><br>
-            petugas / petugas123 — data lengkap<br>
-            analis / analis123 — data klinis saja
-          </div>
-        </form>
+        </div>
+
+        <div class="d-flex align-items-center justify-content-center gap-2 text-center small text-redup mt-4" style="font-size: 12px">
+          {{ ikon_tugu(14, 'var(--emas)') }}
+          <span>© SIMPUS DIY · Daerah Istimewa Yogyakarta</span>
+        </div>
       </div>
     </section>
   </div>
 </div>
 
 <script>
-  // Tombol mata: tampilkan / sembunyikan sandi
   document.getElementById('tombol-sandi').addEventListener('click', function () {
     const input = document.getElementById('password');
     const ikon = document.getElementById('ikon-sandi');
@@ -90,6 +216,14 @@
     this.setAttribute('title', label);
     this.setAttribute('aria-pressed', tampil ? 'true' : 'false');
     input.focus();
+  });
+
+  document.querySelectorAll('.chip-akun').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.getElementById('username').value = btn.dataset.user;
+      document.getElementById('password').value = btn.dataset.pass;
+      document.getElementById('password').focus();
+    });
   });
 </script>
 {% endblock %}

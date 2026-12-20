@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% from "_lambang.html" import lambang, ikon_tugu, ornamen_kawung %}
+{% block judul %}Telah Keluar · Puskesmas DIY{% endblock %}
+
+{% block halaman %}
+<style>
+  .logout-topbar {
+    background: var(--topbar-bg);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--garis);
+  }
+  .logout-photo-frame {
+    position: relative;
+    overflow: hidden;
+    border-radius: 22px;
+    border: 1px solid var(--garis);
+    box-shadow: var(--bayangan-angkat);
+    width: 100%;
+    height: clamp(260px, 42vw, 410px);
+  }
+  .logout-photo-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 32%;
+    display: block;
+  }
+  .logout-photo-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(6, 42, 36, 0.06) 0%, rgba(6, 42, 36, 0.14) 52%, rgba(5, 34, 29, 0.86) 100%);
+  }
+  .logout-photo-caption {
+    position: absolute;
+    left: 26px;
+    right: 26px;
+    bottom: 22px;
+    z-index: 2;
+    color: #FFFFFF;
+  }
+</style>
+
+<div class="d-flex flex-column min-vh-100">
+  <div class="garis-diy"></div>
+
+  {# Bar atas ringkas tanpa sidebar #}
+  <header class="logout-topbar py-3 px-3 px-lg-4 sticky-top">
+    <div class="container-fluid d-flex align-items-center justify-content-between gap-3" style="max-width: 1040px">
+      <a href="{{ url_for('login') }}" class="d-flex align-items-center gap-3 text-decoration-none text-utama">
+        {{ lambang(38) }}
+        <span class="lh-sm">
+          <span class="d-block fw-heavy" style="font-size: 16px; letter-spacing: -0.02em">Puskesmas DIY</span>
+          <span class="d-block small text-redup" style="font-size: 11.5px">Daerah Istimewa Yogyakarta</span>
+        </span>
+      </a>
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" class="btn-tema tombol-tema" aria-label="Ganti tema gelap atau terang">
+          <i class="bi bi-moon-stars-fill ikon-tema"></i>
+          <span class="label-tema d-none d-sm-inline">Mode Gelap</span>
+        </button>
+        <a href="{{ url_for('login') }}" class="btn btn-hijau btn-sm px-3 py-2 d-inline-flex align-items-center gap-1">
+          <i class="bi bi-box-arrow-in-right"></i>
+          <span>Masuk Kembali</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  {# Konten utama halaman logout #}
+  <main class="container-fluid px-3 px-lg-4 py-4 py-lg-5 flex-grow-1 d-flex align-items-center" style="max-width: 1000px">
+    <div class="w-100">
+      {# Foto bernuansa layanan kesehatan Puskesmas #}
+      <div class="logout-photo-frame mb-4">
+        <img src="{{ url_for('static', filename='logout-jogja.jpg') }}" alt="Suasana layanan kesehatan Puskesmas DIY saat akhir jam pelayanan">
+        <div class="logout-photo-scrim"></div>
+        <div class="logout-photo-caption d-flex flex-wrap justify-content-between align-items-end gap-2">
+          <div>
+            <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-2" style="background: rgba(224, 178, 82, 0.24); border: 1px solid rgba(246, 216, 142, 0.42); font-size: 12px; font-weight: 700; color: #FFE8A8">
+              {{ ikon_tugu(14, '#FFE8A8') }} Matur Nuwun · Puskesmas DIY
+            </div>
+            <h1 class="h2 fw-heavy mb-0 text-white">Matur Nuwun, Sampai Bertemu Kembali</h1>
+          </div>
+          <span class="small px-3 py-1 rounded-pill" style="background: rgba(255,255,255,0.16); backdrop-filter: blur(8px)">
+            <i class="bi bi-check-circle-fill me-1" style="color: #7CEBA9"></i> Sesi Ditutup Aman
+          </span>
+        </div>
+      </div>
+
+      {# Kartu konfirmasi logout #}
+      <section class="kartu p-4 p-lg-5">
+        <div class="row align-items-center g-4">
+          <div class="col-lg-8">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <span class="ikon-stat ikon-teal" style="width: 52px; height: 52px; border-radius: 16px; font-size: 24px">
+                <i class="bi bi-shield-check"></i>
+              </span>
+              <div>
+                <h2 class="h4 fw-heavy mb-1">Anda Telah Keluar dari Sistem</h2>
+                <div class="small text-redup">
+                  {% if peran_terakhir == 'petugas' %}
+                    Sesi <b>Petugas Layanan</b> telah diakhiri dengan aman.
+                  {% elif peran_terakhir == 'analis' %}
+                    Sesi <b>Analis Kesehatan</b> telah diakhiri dengan aman.
+                  {% else %}
+                    Tidak ada sesi aktif yang tersimpan di browser ini.
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-3 my-3">
+              {{ ornamen_kawung() }}
+              <span class="small text-emas fw-semibold">Sehat Bersama Jogja Istimewa</span>
+            </div>
+
+            <p class="small text-redup mb-0" style="line-height: 1.65">
+              Seluruh data kunjungan dan privasi pasien di 12 puskesmas wilayah Kota Yogyakarta, Sleman, Bantul,
+              Kulon Progo, dan Gunungkidul tetap terlindungi. Jika menggunakan komputer bersama, tutup jendela
+              browser setelah selesai.
+            </p>
+          </div>
+
+          <div class="col-lg-4 d-flex flex-column gap-2">
+            <a href="{{ url_for('login') }}" class="btn btn-hijau py-2 d-flex align-items-center justify-content-center gap-2">
+              <i class="bi bi-box-arrow-in-right"></i>
+              <span>Kembali ke Halaman Login</span>
+            </a>
+            <div class="small text-center text-redup mt-1">
+              <i class="bi bi-clock-history me-1"></i> Masuk kembali kapan saja
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="app-footer py-3">
+    <div class="container-fluid px-3 px-lg-4 d-flex flex-wrap justify-content-between align-items-center gap-2 small text-redup" style="max-width: 1040px">
+      <span class="d-flex align-items-center gap-2">
+        {{ ikon_tugu(15, 'var(--emas)') }}
+        <span><b class="text-hijau">SIMPUS DIY</b> · Sistem Informasi Kunjungan Puskesmas</span>
+      </span>
+      <span>Daerah Istimewa Yogyakarta</span>
+    </div>
+  </footer>
+</div>
+{% endblock %}

@@ -1,182 +1,854 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" data-bs-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block judul %}Kunjungan Puskesmas DIY{% endblock %}</title>
+  <title>{% block judul %}SIMPUS DIY · Sistem Informasi Kunjungan Puskesmas{% endblock %}</title>
+
+  <!-- Pasang tema tersimpan lebih awal agar tidak berkedip saat pindah halaman -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('simpusTheme');
+        var tema = (saved === 'dark' || saved === 'light')
+          ? saved
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-bs-theme', tema);
+      } catch (e) {}
+    })();
+  </script>
 
   <!-- Favicon: lambang aplikasi -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%2211%22%20fill%3D%22%230F6E5F%22/%3E%3Cpath%20d%3D%22M16%208h8v8h8v8h-8v8h-8v-8H8v-8h8z%22%20fill%3D%22%23FFFFFF%22/%3E%3Ccircle%20cx%3D%2231.5%22%20cy%3D%2231.5%22%20r%3D%224.5%22%20fill%3D%22%23F2B84B%22/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%2211%22%20fill%3D%22%230B6B5C%22/%3E%3Cpath%20d%3D%22M16%209h8v7h7v8h-7v7h-8v-7H9v-8h7z%22%20fill%3D%22%23FFFFFF%22/%3E%3Ccircle%20cx%3D%2230.5%22%20cy%3D%2230.5%22%20r%3D%224.5%22%20fill%3D%22%23C99738%22/%3E%3C/svg%3E">
 
   <!-- Bootstrap 5 + Bootstrap Icons + font Plus Jakarta Sans -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 
   <style>
-    :root {
-      --hijau: #0F6E5F;          /* warna utama */
-      --hijau-tua: #0A4D41;
-      --hijau-muda: #E3F1EE;     /* aksen data klinis (Node 2) */
-      --biru-tua: #1E3F8F;
-      --biru-muda: #E8EEFB;      /* aksen data identitas (Node 1) */
-      --latar: #F3F6F5;
-      --garis: #E2E8E6;
-      --redup: #5B6B67;
-      --bs-body-font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-      --bs-body-color: #14201D;
-      --bs-link-color-rgb: 15, 110, 95;
-      --bs-link-hover-color-rgb: 10, 82, 70;
+    /* ============== TEMA TERANG (Light Mode · Hijau Zamrud & Sogan Emas DIY) ============== */
+    :root,
+    [data-bs-theme="light"] {
+      --hijau: #0B6B5C;
+      --hijau-cerah: #149A83;
+      --hijau-tua: #07473D;
+      --hijau-muda: #E5F5F1;
+      --hijau-teks: #0B6B5C;
+      --biru-tua: #1D4E89;
+      --biru-muda: #EBF2FB;
+      --emas: #C99738;
+      --emas-terang: #E8B84B;
+      --emas-muda: #FFF6E3;
+      --emas-teks: #7A5200;
+      --latar: #F2F5F3;
+      --permukaan: #FFFFFF;
+      --permukaan-halus: #F6FAF9;
+      --permukaan-aksen: #F1F8F6;
+      --garis: #DCE8E3;
+      --garis-kuat: #C5D9D2;
+      --teks: #132521;
+      --redup: #5B6F69;
+      --input-bg: #FCFEFD;
+      --input-border: #CFDDD8;
+      --topbar-bg: rgba(255, 255, 255, 0.86);
+      --bar-track: #E8F0ED;
+      --table-head-bg: #F5F9F7;
+      --table-hover: #F3FAF8;
+      --table-divider: #EAF2EF;
+      --kawung-stroke: rgba(11, 107, 92, 0.045);
+      --banner-grad: linear-gradient(125deg, #063E35 0%, #0B6B5C 52%, #138B76 100%);
+      --sidebar-grad: linear-gradient(175deg, #063C33 0%, #0B6658 58%, #0E7867 100%);
+      --kepala-id-bg: linear-gradient(90deg, #EAF2FC 0%, #F4F8FD 100%);
+      --kepala-kl-bg: linear-gradient(90deg, #E4F5F1 0%, #F2FAF8 100%);
+      --detail-hdr-bg: linear-gradient(90deg, #FFFFFF 0%, #F2FAF8 100%);
+      --avatar-pasien-bg: linear-gradient(135deg, #E6F2FC 0%, #D9EDE7 100%);
+      --id-pil-bg: #EAF5F2;
+      --id-pil-teks: #07473D;
+      --pil-diag-bg: #E5F5F1;
+      --pil-diag-border: #CBE8DF;
+      --pil-diag-teks: #07473D;
+      --mati-bg: #F6F9F8;
+      --mati-border: #B9CEC7;
+      --bayangan: 0 1px 2px rgba(10, 48, 41, 0.04), 0 10px 28px rgba(10, 48, 41, 0.045);
+      --bayangan-angkat: 0 4px 12px rgba(10, 48, 41, 0.07), 0 18px 36px rgba(10, 48, 41, 0.09);
+      --ikon-teal-bg: #E3F5F0;
+      --ikon-teal-fg: #0B6B5C;
+      --ikon-emas-bg: #FFF3D8;
+      --ikon-emas-fg: #A16800;
+      --ikon-biru-bg: #E8F0FC;
+      --ikon-biru-fg: #1D4E89;
+      --ikon-mint-bg: #E0F5F2;
+      --ikon-mint-fg: #0C7A68;
+      --status-hidup-bg: #E6F7EE;
+      --status-hidup-fg: #0F6A38;
+      --status-mati-bg: #FDECEC;
+      --status-mati-fg: #991B1B;
+      --alert-warn-bg: #FFF6E0;
+      --alert-warn-fg: #6B4600;
+      --alert-warn-border: #F2D893;
+      --alert-err-bg: #FDECEC;
+      --alert-err-fg: #8B1C1C;
+      --alert-err-border: #F5C6C6;
+      --alert-ok-bg: #E6F7EE;
+      --alert-ok-fg: #0F5D33;
+      --alert-ok-border: #BBE4CD;
+      --alert-priv-bg: #E8F5F2;
+      --alert-priv-fg: #0B4F43;
+      --alert-priv-border: #BFE0D8;
+      --bs-body-font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --bs-body-color: var(--teks);
+      --bs-body-bg: var(--latar);
+      --bs-link-color-rgb: 11, 107, 92;
+      --bs-link-hover-color-rgb: 7, 71, 61;
     }
-    body { background: var(--latar); }
-    h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5, .fw-heavy { font-weight: 800; }
-    .nowrap { white-space: nowrap; }
-    .text-redup { color: var(--redup) !important; }
 
-    /* Sidebar (menu samping) */
-    .sidebar {
-      --bs-offcanvas-width: 264px;
-      --bs-offcanvas-bg: var(--hijau);
-      --bs-offcanvas-color: #FFFFFF;
-      background: var(--hijau);
+    /* ============== TEMA GELAP (Dark Mode · Malam Keraton & Zamrud Hangat) ============== */
+    [data-bs-theme="dark"] {
+      --hijau: #149A83;
+      --hijau-cerah: #2CC7AA;
+      --hijau-tua: #0B5649;
+      --hijau-muda: rgba(20, 154, 131, 0.18);
+      --hijau-teks: #56DEC3;
+      --biru-tua: #8FC0FA;
+      --biru-muda: rgba(56, 128, 224, 0.16);
+      --emas: #E0B252;
+      --emas-terang: #F3C96E;
+      --emas-muda: rgba(224, 178, 82, 0.16);
+      --emas-teks: #F3C96E;
+      --latar: #0B1412;
+      --permukaan: #12201D;
+      --permukaan-halus: #172824;
+      --permukaan-aksen: #162B26;
+      --garis: #223833;
+      --garis-kuat: #2E4B44;
+      --teks: #E6F2EE;
+      --redup: #96B0A8;
+      --input-bg: #0F1C19;
+      --input-border: #2B453F;
+      --topbar-bg: rgba(18, 32, 29, 0.86);
+      --bar-track: #1F3530;
+      --table-head-bg: #172824;
+      --table-hover: #182C28;
+      --table-divider: #1F332E;
+      --kawung-stroke: rgba(224, 178, 82, 0.055);
+      --banner-grad: linear-gradient(125deg, #092B25 0%, #0E4D42 54%, #156657 100%);
+      --sidebar-grad: linear-gradient(175deg, #081E1A 0%, #0C352E 58%, #0E4239 100%);
+      --kepala-id-bg: linear-gradient(90deg, #16253A 0%, #142231 100%);
+      --kepala-kl-bg: linear-gradient(90deg, #132F29 0%, #122723 100%);
+      --detail-hdr-bg: linear-gradient(90deg, #12201D 0%, #162B26 100%);
+      --avatar-pasien-bg: linear-gradient(135deg, #1D3A4F 0%, #174038 100%);
+      --id-pil-bg: rgba(44, 199, 170, 0.16);
+      --id-pil-teks: #6CE6CF;
+      --pil-diag-bg: rgba(20, 154, 131, 0.18);
+      --pil-diag-border: rgba(44, 199, 170, 0.34);
+      --pil-diag-teks: #75E9D2;
+      --mati-bg: #142320;
+      --mati-border: #334F49;
+      --bayangan: 0 2px 6px rgba(0, 0, 0, 0.28), 0 12px 30px rgba(0, 0, 0, 0.26);
+      --bayangan-angkat: 0 6px 16px rgba(0, 0, 0, 0.36), 0 20px 40px rgba(0, 0, 0, 0.32);
+      --ikon-teal-bg: rgba(44, 199, 170, 0.16);
+      --ikon-teal-fg: #5CE0C6;
+      --ikon-emas-bg: rgba(224, 178, 82, 0.17);
+      --ikon-emas-fg: #F3C96E;
+      --ikon-biru-bg: rgba(111, 172, 247, 0.16);
+      --ikon-biru-fg: #8FC0FA;
+      --ikon-mint-bg: rgba(52, 211, 180, 0.15);
+      --ikon-mint-fg: #6CE6CF;
+      --status-hidup-bg: rgba(34, 197, 94, 0.16);
+      --status-hidup-fg: #6EE7A0;
+      --status-mati-bg: rgba(239, 68, 68, 0.17);
+      --status-mati-fg: #FCA5A5;
+      --alert-warn-bg: rgba(224, 178, 82, 0.14);
+      --alert-warn-fg: #F6D88E;
+      --alert-warn-border: rgba(224, 178, 82, 0.34);
+      --alert-err-bg: rgba(239, 68, 68, 0.14);
+      --alert-err-fg: #FCA5A5;
+      --alert-err-border: rgba(239, 68, 68, 0.34);
+      --alert-ok-bg: rgba(34, 197, 94, 0.14);
+      --alert-ok-fg: #7CEBA9;
+      --alert-ok-border: rgba(34, 197, 94, 0.3);
+      --alert-priv-bg: rgba(44, 199, 170, 0.14);
+      --alert-priv-fg: #89EBD7;
+      --alert-priv-border: rgba(44, 199, 170, 0.32);
+      --bs-body-color: var(--teks);
+      --bs-body-bg: var(--latar);
+      --bs-border-color: var(--garis);
+      --bs-link-color-rgb: 86, 222, 195;
+      --bs-link-hover-color-rgb: 145, 240, 221;
+    }
+
+    /* Motif Batik Kawung halus khas Yogyakarta */
+    body {
+      background-color: var(--latar);
+      background-image:
+        radial-gradient(circle at 92% 6%, rgba(20, 154, 131, 0.08) 0%, transparent 38%),
+        radial-gradient(circle at 8% 92%, rgba(201, 151, 56, 0.08) 0%, transparent 36%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23C99738' stroke-opacity='0.06' stroke-width='1'%3E%3Ccircle cx='32' cy='32' r='11'/%3E%3Cellipse cx='32' cy='16' rx='7' ry='11'/%3E%3Cellipse cx='32' cy='48' rx='7' ry='11'/%3E%3Cellipse cx='16' cy='32' rx='11' ry='7'/%3E%3Cellipse cx='48' cy='32' rx='11' ry='7'/%3E%3C/g%3E%3C/svg%3E");
+      background-attachment: fixed;
+      color: var(--teks);
+      transition: background-color 0.22s ease, color 0.22s ease;
+    }
+
+    h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5, .fw-heavy { font-weight: 800; letter-spacing: -0.02em; }
+    .nowrap { white-space: nowrap; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .text-redup { color: var(--redup) !important; }
+    .text-hijau { color: var(--hijau-teks) !important; }
+    .text-emas { color: var(--emas-teks) !important; }
+    .text-utama { color: var(--teks) !important; }
+
+    /* Garis aksen emas tipis khas Keraton / DIY */
+    .garis-diy {
+      height: 3px;
+      background: linear-gradient(90deg, var(--emas) 0%, var(--emas-terang) 50%, var(--hijau-cerah) 100%);
+    }
+
+    /* Tombol Ganti Tema Terang / Gelap */
+    .btn-tema {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--permukaan-halus);
+      border: 1px solid var(--garis-kuat);
+      color: var(--teks);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      line-height: 1.2;
+    }
+    .btn-tema:hover {
+      border-color: var(--emas);
+      background: var(--emas-muda);
+      color: var(--emas-teks);
+    }
+    .btn-tema-transparan {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #FFFFFF;
+      backdrop-filter: blur(8px);
+    }
+    .btn-tema-transparan:hover {
+      background: rgba(255, 255, 255, 0.25);
+      border-color: rgba(255, 255, 255, 0.4);
       color: #FFFFFF;
     }
-    @media (min-width: 992px) {
-      .sidebar { width: 264px; flex: 0 0 264px; position: sticky; top: 0; height: 100vh; overflow-y: auto; background-color: var(--hijau) !important; }
-    }
-    .sidebar-judul { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: #A9D9CC; padding: 0 14px; margin-bottom: 6px; }
-    .side-link { display: flex; align-items: center; gap: 12px; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 14px; padding: 10px 14px; border-radius: 10px; }
-    .side-link i { font-size: 17px; width: 20px; text-align: center; }
-    .side-link:hover { background: rgba(255, 255, 255, 0.12); color: #FFFFFF; }
-    .side-link.active { background: #FFFFFF; color: var(--hijau); }
-    .kotak-pengguna { background: rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 14px; }
-    .topbar-hp { background: var(--hijau); color: #FFFFFF; min-height: 60px; }
-    .brand-sub { color: #D6F2E8; font-size: 12px; font-weight: 600; }
-    .badge-peran { font-size: 12px; font-weight: 800; letter-spacing: 0.06em; padding: 6px 10px; border-radius: 999px; }
-    .badge-petugas { background: #D6F2E8; color: var(--hijau-tua); }
-    .badge-analis { background: #FFE7A8; color: #5C3D00; }
 
-    /* Kartu */
-    .kartu { background: #FFFFFF; border: 1px solid var(--garis); border-radius: 14px; }
-    .kartu-kepala { padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; font-weight: 800; }
-    .kepala-identitas { background: var(--biru-muda); color: var(--biru-tua); border-radius: 14px 14px 0 0; }
-    .kepala-klinis { background: var(--hijau-muda); color: var(--hijau-tua); border-radius: 14px 14px 0 0; }
-    .label-node { background: #FFFFFF; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; }
-    .kartu-mati { background: #F7F8F8; border: 1px dashed #BAC4C1; border-radius: 14px; color: var(--redup); }
+    /* Sidebar (menu samping) bermotif kawung halus */
+    .sidebar {
+      --bs-offcanvas-width: 274px;
+      --bs-offcanvas-bg: #073E35;
+      --bs-offcanvas-color: #FFFFFF;
+      position: relative;
+      background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23F2D08B' stroke-opacity='0.085' stroke-width='1'%3E%3Ccircle cx='28' cy='28' r='8'/%3E%3Cellipse cx='28' cy='14' rx='5.5' ry='9'/%3E%3Cellipse cx='28' cy='42' rx='5.5' ry='9'/%3E%3Cellipse cx='14' cy='28' rx='9' ry='5.5'/%3E%3Cellipse cx='42' cy='28' rx='9' ry='5.5'/%3E%3C/g%3E%3C/svg%3E"),
+        radial-gradient(circle at 12% 8%, rgba(255, 255, 255, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 95% 95%, rgba(224, 178, 82, 0.2) 0%, transparent 44%),
+        var(--sidebar-grad);
+      color: #FFFFFF;
+      box-shadow: 4px 0 26px rgba(4, 28, 24, 0.16);
+      border-right: 1px solid rgba(224, 178, 82, 0.22);
+    }
+    @media (min-width: 992px) {
+      .sidebar {
+        width: 274px;
+        flex: 0 0 274px;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+      }
+    }
+    .sidebar-brand {
+      padding: 8px 6px 18px;
+      border-bottom: 1px solid rgba(224, 178, 82, 0.24);
+    }
+    .sidebar-judul {
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.11em;
+      color: #F1D392;
+      padding: 0 14px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      opacity: 0.9;
+    }
+    .side-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: rgba(255, 255, 255, 0.88);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      transition: all 0.18s ease;
+    }
+    .side-link i { font-size: 17px; width: 22px; text-align: center; opacity: 0.92; }
+    .side-link:hover { background: rgba(255, 255, 255, 0.13); color: #FFFFFF; transform: translateX(2px); }
+    .side-link.active {
+      background: #FFFFFF;
+      color: #07473D;
+      font-weight: 700;
+      box-shadow: 0 6px 18px rgba(4, 34, 29, 0.26);
+    }
+    .side-link.active i { color: #0B6B5C; }
+
+    .kotak-diy-samping {
+      background: rgba(224, 178, 82, 0.12);
+      border: 1px solid rgba(224, 178, 82, 0.25);
+      border-radius: 14px;
+      padding: 11px 13px;
+      font-size: 12px;
+      color: #F5E2B5;
+      line-height: 1.45;
+    }
+    .kotak-pengguna {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(8px);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .avatar-pengguna {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .avatar-petugas { background: #D7F5EB; color: #07473D; }
+    .avatar-analis { background: #FFE6A8; color: #5E3C00; }
+
+    .btn-keluar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      margin-top: 12px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      transition: background 0.18s ease;
+    }
+    .btn-keluar:hover { background: rgba(255, 255, 255, 0.22); color: #FFFFFF; }
+
+    /* Bar atas Desktop & HP */
+    .topbar-hp {
+      background: var(--sidebar-grad);
+      color: #FFFFFF;
+      min-height: 62px;
+      box-shadow: 0 2px 12px rgba(7, 50, 43, 0.2);
+      border-bottom: 2px solid rgba(224, 178, 82, 0.45);
+    }
+    .topbar-desktop {
+      background: var(--topbar-bg);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--garis);
+      padding: 11px 26px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand-sub { color: #CBEFE5; font-size: 12px; font-weight: 500; }
+    .badge-peran {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      padding: 6px 12px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .badge-petugas { background: var(--hijau-muda); color: var(--hijau-teks); border: 1px solid var(--pil-diag-border); }
+    .badge-analis { background: var(--emas-muda); color: var(--emas-teks); border: 1px solid rgba(224, 178, 82, 0.35); }
+
+    /* Banner Sambutan bermotif Kawung */
+    .banner-puskesmas {
+      position: relative;
+      overflow: hidden;
+      border-radius: 22px;
+      background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cg fill='none' stroke='%23F3D089' stroke-opacity='0.11' stroke-width='1.1'%3E%3Ccircle cx='30' cy='30' r='9'/%3E%3Cellipse cx='30' cy='15' rx='6' ry='9.5'/%3E%3Cellipse cx='30' cy='45' rx='6' ry='9.5'/%3E%3Cellipse cx='15' cy='30' rx='9.5' ry='6'/%3E%3Cellipse cx='45' cy='30' rx='9.5' ry='6'/%3E%3C/g%3E%3C/svg%3E"),
+        radial-gradient(circle at 88% 18%, rgba(232, 184, 75, 0.3) 0%, transparent 40%),
+        var(--banner-grad);
+      color: #FFFFFF;
+      padding: 28px 32px;
+      box-shadow: 0 12px 32px rgba(5, 42, 36, 0.22);
+      border: 1px solid rgba(224, 178, 82, 0.24);
+    }
+    .banner-puskesmas::after {
+      content: "";
+      position: absolute;
+      right: -36px;
+      top: -36px;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      border: 34px solid rgba(255, 255, 255, 0.06);
+      pointer-events: none;
+    }
+    .banner-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(243, 208, 137, 0.35);
+      border-radius: 999px;
+      padding: 5px 13px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #FFF4D6;
+    }
+
+    /* Kartu & Permukaan adaptif tema */
+    .kartu {
+      background: var(--permukaan);
+      border: 1px solid var(--garis);
+      border-radius: 18px;
+      box-shadow: var(--bayangan);
+      color: var(--teks);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .permukaan-halus {
+      background: var(--permukaan-halus);
+      border: 1px solid var(--garis);
+    }
+    .kotak-info-lunak {
+      background: var(--permukaan-aksen);
+      border: 1px solid var(--garis);
+    }
+    .kartu-detail-header {
+      background: var(--detail-hdr-bg);
+    }
+    .border-tema { border-color: var(--garis) !important; }
+
+    .kartu-stat {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .kartu-stat:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--bayangan-angkat);
+      border-color: var(--garis-kuat);
+    }
+    .ikon-stat {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+    .ikon-teal { background: var(--ikon-teal-bg); color: var(--ikon-teal-fg); }
+    .ikon-emas { background: var(--ikon-emas-bg); color: var(--ikon-emas-fg); }
+    .ikon-biru { background: var(--ikon-biru-bg); color: var(--ikon-biru-fg); }
+    .ikon-mint { background: var(--ikon-mint-bg); color: var(--ikon-mint-fg); }
+
+    .kartu-kepala {
+      padding: 16px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      border-bottom: 1px solid var(--garis);
+    }
+    .kepala-identitas { background: var(--kepala-id-bg); color: var(--biru-tua); border-radius: 18px 18px 0 0; }
+    .kepala-klinis { background: var(--kepala-kl-bg); color: var(--hijau-teks); border-radius: 18px 18px 0 0; }
+    .label-bagian {
+      background: var(--permukaan);
+      border: 1px solid var(--garis-kuat);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+    }
+    .kartu-mati {
+      background: var(--mati-bg);
+      border: 1px dashed var(--mati-border);
+      border-radius: 16px;
+      color: var(--redup);
+    }
 
     /* Tombol */
-    .btn-hijau { background: var(--hijau); color: #FFFFFF; font-weight: 700; border-radius: 10px; padding: 10px 20px; }
-    .btn-hijau:hover, .btn-hijau:focus { background: var(--hijau-tua); color: #FFFFFF; }
-    .btn-garis { background: #FFFFFF; color: var(--hijau); border: 1px solid var(--hijau); font-weight: 700; border-radius: 10px; padding: 10px 20px; }
-    .btn-garis:hover { background: var(--hijau-muda); color: var(--hijau-tua); }
+    .btn-hijau {
+      background: linear-gradient(135deg, #0B6B5C 0%, #118976 100%);
+      color: #FFFFFF;
+      border: 0;
+      font-weight: 700;
+      border-radius: 12px;
+      padding: 10px 20px;
+      box-shadow: 0 6px 16px rgba(11, 107, 92, 0.25);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+    }
+    .btn-hijau:hover, .btn-hijau:focus {
+      filter: brightness(1.06);
+      color: #FFFFFF;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 22px rgba(11, 107, 92, 0.34);
+    }
+    .btn-putih {
+      background: #FFFFFF;
+      color: #07473D;
+      border: 0;
+      font-weight: 700;
+      border-radius: 12px;
+      padding: 10px 20px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
+      transition: transform 0.16s ease, background 0.16s ease;
+    }
+    .btn-putih:hover { background: #F2FAF8; color: #07473D; transform: translateY(-1px); }
+    .btn-kaca {
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      font-weight: 600;
+      border-radius: 12px;
+      padding: 10px 18px;
+      backdrop-filter: blur(6px);
+      transition: background 0.16s ease;
+    }
+    .btn-kaca:hover { background: rgba(255, 255, 255, 0.25); color: #FFFFFF; }
+    .btn-garis {
+      background: var(--permukaan);
+      color: var(--hijau-teks);
+      border: 1.5px solid var(--garis-kuat);
+      font-weight: 700;
+      border-radius: 12px;
+      padding: 9px 18px;
+      transition: all 0.16s ease;
+    }
+    .btn-garis:hover { background: var(--hijau-muda); border-color: var(--hijau); color: var(--hijau-teks); }
+    .btn-batal {
+      background: var(--permukaan-halus);
+      color: var(--teks);
+      border: 1px solid var(--garis-kuat);
+      border-radius: 12px;
+      font-weight: 700;
+    }
+    .btn-batal:hover { background: var(--garis); color: var(--teks); }
+    .btn-cek-privasi {
+      background: var(--permukaan);
+      color: var(--alert-warn-fg);
+      border: 1px solid var(--alert-warn-border);
+      border-radius: 10px;
+      padding: 6px 14px;
+    }
+    .btn-cek-privasi:hover { background: var(--emas-muda); color: var(--alert-warn-fg); border-color: var(--emas); }
 
     /* Form */
-    .form-label { font-weight: 700; font-size: 14px; }
-    .form-control, .form-select { border-radius: 10px; border-color: #CBD5D2; padding: 10px 14px; }
+    .form-label { font-weight: 700; font-size: 13.5px; color: var(--teks); margin-bottom: 6px; }
+    .form-control, .form-select {
+      border-radius: 12px;
+      border: 1.5px solid var(--input-border);
+      padding: 11px 14px;
+      background-color: var(--input-bg);
+      color: var(--teks);
+      font-size: 14px;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+    }
+    .form-control::placeholder { color: var(--redup); opacity: 0.75; }
+    .form-control:focus, .form-select:focus {
+      border-color: var(--hijau);
+      background-color: var(--permukaan);
+      color: var(--teks);
+      box-shadow: 0 0 0 0.22rem rgba(20, 154, 131, 0.16);
+    }
     .form-check-input:checked { background-color: var(--hijau); border-color: var(--hijau); }
-    .form-check-input:focus { border-color: var(--hijau); box-shadow: 0 0 0 0.2rem rgba(15, 110, 95, 0.15); }
-    .form-control:focus, .form-select:focus { border-color: var(--hijau); box-shadow: 0 0 0 0.2rem rgba(15, 110, 95, 0.15); }
+    .form-check-input:focus { border-color: var(--hijau); box-shadow: 0 0 0 0.2rem rgba(20, 154, 131, 0.2); }
+    .input-ikon .input-group-text {
+      background: var(--input-bg);
+      border: 1.5px solid var(--input-border);
+      border-right: 0;
+      border-radius: 12px 0 0 12px;
+      color: var(--redup);
+    }
+    .input-ikon .form-control { border-left: 0; border-radius: 0 12px 12px 0; }
+    .input-ikon:focus-within .input-group-text { border-color: var(--hijau); background: var(--permukaan); color: var(--hijau-teks); }
+    .btn-mata {
+      background: var(--input-bg);
+      border: 1.5px solid var(--input-border);
+      border-left: 0;
+      border-radius: 0 12px 12px 0;
+      color: var(--redup);
+    }
+    .btn-mata:hover { background: var(--permukaan-halus); color: var(--hijau-teks); }
 
-    /* Status hidup / mati */
-    .titik { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
-    .titik-hidup { background: #18A058; }
-    .titik-mati { background: #D92D20; }
-    .status-hidup { background: var(--hijau-muda); color: var(--hijau-tua); }
-    .status-mati { background: #FDECEA; color: #7A1A12; }
-    .pil-status { font-weight: 800; font-size: 14px; padding: 6px 14px; border-radius: 999px; display: inline-flex; align-items: center; gap: 8px; }
+    /* Status aktif / gangguan */
+    .titik { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .titik-hidup { background: #16A34A; box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2); }
+    .titik-mati { background: #DC2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2); }
+    .status-hidup { background: var(--status-hidup-bg); color: var(--status-hidup-fg); }
+    .status-mati { background: var(--status-mati-bg); color: var(--status-mati-fg); }
+    .pil-status {
+      font-weight: 700;
+      font-size: 12.5px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
 
-    /* Tabel & lain-lain */
-    .table-app thead th { color: var(--redup); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; font-weight: 700; }
-    .table-app td { padding-top: 12px; padding-bottom: 12px; }
-    .pil-diagnosis { white-space: nowrap; background: var(--hijau-muda); color: var(--hijau-tua); font-weight: 600; font-size: 12px; padding: 4px 10px; border-radius: 999px; }
-    .bar { height: 8px; background: #EEF2F1; border-radius: 4px; }
-    .bar > div { height: 8px; background: var(--hijau); border-radius: 4px; }
-    .alert { border: 0; border-radius: 12px; }
-    dl.data-baris dt { color: var(--redup); font-weight: 400; }
-    dl.data-baris dt, dl.data-baris dd { padding: 10px 0; margin: 0; border-bottom: 1px solid #EEF2F1; }
+    /* Tabel & elemen visual */
+    .table-app { --bs-table-bg: transparent; --bs-table-color: var(--teks); }
+    .table-app thead th {
+      color: var(--redup);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 700;
+      background: var(--table-head-bg);
+      border-bottom: 1px solid var(--garis);
+      padding-top: 12px;
+      padding-bottom: 12px;
+    }
+    .table-app thead th:first-child { border-radius: 10px 0 0 10px; }
+    .table-app thead th:last-child { border-radius: 0 10px 10px 0; }
+    .table-app tbody tr { transition: background 0.15s ease; }
+    .table-app tbody tr:hover { background: var(--table-hover); }
+    .table-app td { padding-top: 13px; padding-bottom: 13px; border-bottom-color: var(--table-divider); font-size: 14px; }
+    .table-app tbody tr:last-child td { border-bottom: 0; }
+
+    .id-pil {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--id-pil-bg);
+      color: var(--id-pil-teks);
+      font-weight: 700;
+      font-size: 12.5px;
+      text-decoration: none;
+      font-variant-numeric: tabular-nums;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .id-pil:hover { background: var(--hijau); color: #FFFFFF; }
+
+    .avatar-pasien {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--avatar-pasien-bg);
+      color: var(--hijau-teks);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 12.5px;
+      flex-shrink: 0;
+    }
+
+    .pil-diagnosis {
+      white-space: nowrap;
+      background: var(--pil-diag-bg);
+      color: var(--pil-diag-teks);
+      font-weight: 600;
+      font-size: 12px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--pil-diag-border);
+    }
+
+    .bar { height: 9px; background: var(--bar-track); border-radius: 999px; overflow: hidden; }
+    .bar > div {
+      height: 9px;
+      background: linear-gradient(90deg, var(--hijau) 0%, var(--emas-terang) 100%);
+      border-radius: 999px;
+      transition: width 0.5s ease;
+    }
+
+    .alert { border: 0; border-radius: 14px; font-size: 14px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04); }
+    .alert-warning { background: var(--alert-warn-bg); color: var(--alert-warn-fg); border: 1px solid var(--alert-warn-border); }
+    .alert-danger { background: var(--alert-err-bg); color: var(--alert-err-fg); border: 1px solid var(--alert-err-border); }
+    .alert-success { background: var(--alert-ok-bg); color: var(--alert-ok-fg); border: 1px solid var(--alert-ok-border); }
+    .alert-privasi { background: var(--alert-priv-bg); color: var(--alert-priv-fg); border: 1px solid var(--alert-priv-border); }
+
+    dl.data-baris dt { color: var(--redup); font-weight: 500; font-size: 13.5px; }
+    dl.data-baris dd { font-size: 14.5px; color: var(--teks); }
+    dl.data-baris dt, dl.data-baris dd { padding: 13px 0; margin: 0; border-bottom: 1px solid var(--table-divider); }
+
+    /* Chip pilihan akun demo */
+    .chip-akun {
+      border: 1.5px solid var(--garis);
+      background: var(--permukaan-halus);
+      color: var(--teks);
+      border-radius: 14px;
+      padding: 10px 12px;
+      text-align: left;
+      transition: all 0.16s ease;
+      cursor: pointer;
+      width: 100%;
+    }
+    .chip-akun:hover {
+      border-color: var(--hijau);
+      background: var(--hijau-muda);
+      transform: translateY(-1px);
+    }
+
+    /* Footer */
+    .app-footer {
+      border-top: 1px solid var(--garis);
+      background: var(--topbar-bg);
+    }
   </style>
 </head>
 <body>
-  {% from "_lambang.html" import lambang %}
+  {% from "_lambang.html" import lambang, ikon_tugu, ornamen_kawung %}
 
   {% if peran %}
   {# ===== Tata letak dengan sidebar: menu di kiri, konten di kanan ===== #}
   {% set menu_petugas = [
-    ('dashboard', 'bi-grid-1x2', 'Dashboard'),
+    ('dashboard', 'bi-grid-1x2-fill', 'Dashboard'),
     ('cari', 'bi-search', 'Cari Kunjungan'),
-    ('tambah', 'bi-plus-circle', 'Tambah Kunjungan'),
-    ('status', 'bi-hdd-network', 'Status Node')
+    ('tambah', 'bi-plus-circle-fill', 'Tambah Kunjungan')
   ] %}
   {% set menu_analis = [
-    ('cari', 'bi-clipboard2-pulse', 'Data Klinis'),
-    ('uji_akses', 'bi-shield-lock', 'Uji Akses Node 1'),
-    ('status', 'bi-hdd-network', 'Status Node')
+    ('cari', 'bi-clipboard2-pulse-fill', 'Data Klinis')
   ] %}
   <div class="d-lg-flex">
-    {# Di laptop: sidebar tetap di kiri. Di HP: tersembunyi, dibuka lewat tombol menu #}
+    {# Sidebar bermotif Batik Kawung DIY #}
     <aside class="sidebar offcanvas-lg offcanvas-start" id="sidebar" tabindex="-1" aria-label="Menu utama">
       <div class="d-flex flex-column h-100 p-3 gap-4">
-        <div class="d-flex align-items-center justify-content-between pt-1">
-          <a class="d-flex align-items-center gap-2 text-white text-decoration-none" href="{{ url_for('beranda') }}">
-            {{ lambang(40) }}
+        <div class="sidebar-brand d-flex align-items-center justify-content-between">
+          <a class="d-flex align-items-center gap-3 text-white text-decoration-none" href="{{ url_for('beranda') }}">
+            {{ lambang(42) }}
             <span class="d-flex flex-column lh-sm">
-              <span class="fw-heavy" style="font-size: 16px">Kunjungan Puskesmas</span>
-              <span class="brand-sub">Daerah Istimewa Yogyakarta</span>
+              <span class="fw-heavy" style="font-size: 17px; letter-spacing: -0.02em">Puskesmas DIY</span>
+              <span class="brand-sub">Istimewa · Kunjungan Terpadu</span>
             </span>
           </a>
           <button type="button" class="btn-close btn-close-white d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Tutup menu"></button>
         </div>
 
-        <nav>
-          <div class="sidebar-judul">MENU</div>
-          <ul class="list-unstyled d-flex flex-column gap-1 mb-0">
-            {% for endpoint, ikon, label in (menu_petugas if peran == 'petugas' else menu_analis) %}
-            <li>
-              <a class="side-link {% if request.endpoint == endpoint %}active{% endif %}" href="{{ url_for(endpoint) }}"
-                 {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>
-                <i class="bi {{ ikon }}" aria-hidden="true"></i>{{ label }}
-              </a>
-            </li>
-            {% endfor %}
-          </ul>
+        <nav class="d-flex flex-column gap-4">
+          <div>
+            <div class="sidebar-judul">Layanan Utama</div>
+            <ul class="list-unstyled d-flex flex-column gap-1 mb-0">
+              {% for endpoint, ikon, label in (menu_petugas if peran == 'petugas' else menu_analis) %}
+              <li>
+                <a class="side-link {% if request.endpoint == endpoint %}active{% endif %}" href="{{ url_for(endpoint) }}"
+                   {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>
+                  <i class="bi {{ ikon }}" aria-hidden="true"></i>{{ label }}
+                </a>
+              </li>
+              {% endfor %}
+            </ul>
+          </div>
+
+          <div>
+            <div class="sidebar-judul">Pemantauan</div>
+            <ul class="list-unstyled d-flex flex-column gap-1 mb-0">
+              <li>
+                <a class="side-link {% if request.endpoint == 'status' %}active{% endif %}" href="{{ url_for('status') }}"
+                   {% if request.endpoint == 'status' %}aria-current="page"{% endif %}>
+                  <i class="bi bi-activity" aria-hidden="true"></i>Status Layanan
+                </a>
+              </li>
+            </ul>
+          </div>
         </nav>
 
-        <div class="kotak-pengguna mt-auto">
-          <div class="small" style="color: #D6F2E8">Masuk sebagai</div>
-          <div class="d-flex align-items-center justify-content-between mt-2">
-            <span class="badge-peran {{ 'badge-petugas' if peran == 'petugas' else 'badge-analis' }}">{{ peran | upper }}</span>
-            <a href="{{ url_for('logout') }}" class="text-white text-decoration-none fw-semibold small"><i class="bi bi-box-arrow-right"></i> Keluar</a>
+        <div class="kotak-diy-samping mt-2">
+          <div class="d-flex align-items-center gap-2 fw-bold mb-1" style="color: #F6D88E">
+            {{ ikon_tugu(16, '#F6D88E') }}
+            <span>Jogja Istimewa</span>
           </div>
+          Melayani 12 puskesmas di Kota Yogyakarta, Sleman, Bantul, Kulon Progo &amp; Gunungkidul.
+        </div>
+
+        <div class="kotak-pengguna mt-auto">
+          <div class="d-flex align-items-center gap-3">
+            <span class="avatar-pengguna {{ 'avatar-petugas' if peran == 'petugas' else 'avatar-analis' }}">
+              {{ 'P' if peran == 'petugas' else 'A' }}
+            </span>
+            <div class="lh-sm" style="min-width: 0">
+              <div class="fw-bold text-white text-truncate" style="font-size: 14px">
+                {{ 'Petugas Layanan' if peran == 'petugas' else 'Analis Kesehatan' }}
+              </div>
+              <div class="small" style="color: #BFEADF; font-size: 12px">
+                {{ 'Akses penuh layanan' if peran == 'petugas' else 'Khusus data klinis' }}
+              </div>
+            </div>
+          </div>
+          <a href="{{ url_for('logout') }}" class="btn-keluar">
+            <i class="bi bi-box-arrow-right"></i> Keluar dari Sistem
+          </a>
         </div>
       </div>
     </aside>
 
     <div class="flex-grow-1 d-flex flex-column min-vh-100" style="min-width: 0">
-      {# Bar atas khusus HP: tombol untuk membuka sidebar #}
-      <div class="topbar-hp d-flex d-lg-none align-items-center gap-3 px-3">
-        <button class="btn text-white p-1 fs-3 lh-1" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Buka menu">
-          <i class="bi bi-list"></i>
+      {# Bar atas HP #}
+      <div class="topbar-hp d-flex d-lg-none align-items-center justify-content-between px-3 sticky-top">
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn text-white p-1 fs-3 lh-1" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Buka menu">
+            <i class="bi bi-list"></i>
+          </button>
+          {{ lambang(32) }}
+          <span class="fw-heavy">Puskesmas DIY</span>
+        </div>
+        <button type="button" class="btn-tema btn-tema-transparan tombol-tema" aria-label="Ganti tema gelap atau terang">
+          <i class="bi bi-moon-stars-fill ikon-tema"></i>
         </button>
-        {{ lambang(32) }}
-        <span class="fw-heavy">Kunjungan Puskesmas</span>
       </div>
+
+      {# Garis aksen emas-zamrud khas DIY #}
+      <div class="garis-diy d-none d-lg-block"></div>
+
+      {# Bar atas Desktop #}
+      <header class="topbar-desktop d-none d-lg-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-2 small text-redup">
+          {{ ikon_tugu(18, 'var(--emas)') }}
+          <span class="fw-semibold">Dinas Kesehatan</span>
+          <span>·</span>
+          <span>Daerah Istimewa Yogyakarta</span>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+          <button type="button" class="btn-tema tombol-tema" aria-label="Ganti tema gelap atau terang">
+            <i class="bi bi-moon-stars-fill ikon-tema"></i>
+            <span class="label-tema">Mode Gelap</span>
+          </button>
+          <span class="badge-peran {{ 'badge-petugas' if peran == 'petugas' else 'badge-analis' }}">
+            <span class="titik titik-hidup"></span>
+            {{ 'Petugas Layanan' if peran == 'petugas' else 'Analis Kesehatan' }}
+          </span>
+        </div>
+      </header>
   {% endif %}
 
   {% block halaman %}
-  <main class="container py-4 py-lg-5 flex-grow-1" style="max-width: 1200px">
-    {# Pesan flash: sukses / error / info / ditolak #}
+  <main class="container-fluid px-3 px-lg-4 py-4 flex-grow-1" style="max-width: 1260px">
     {% with pesan = get_flashed_messages(with_categories=true) %}
       {% for kategori, teks in pesan %}
         {% set gaya = {
           'sukses': ('alert-success', 'bi-check-circle-fill'),
           'error': ('alert-danger', 'bi-exclamation-octagon-fill'),
-          'ditolak': ('alert-danger', 'bi-x-circle-fill'),
+          'ditolak': ('alert-privasi', 'bi-shield-check'),
           'info': ('alert-info', 'bi-info-circle-fill')
         }.get(kategori, ('alert-secondary', 'bi-info-circle-fill')) %}
-        <div class="alert {{ gaya[0] }} d-flex align-items-center gap-2" role="alert">
+        <div class="alert {{ gaya[0] }} d-flex align-items-center gap-2 mb-4" role="alert">
           <i class="bi {{ gaya[1] }} fs-5"></i>
-          <div>{% if kategori == 'ditolak' %}<b>Hasil uji akses:</b> {% endif %}{{ teks }}</div>
+          <div>{% if kategori == 'ditolak' %}<b>Status pembatasan akses:</b> {% endif %}{{ teks }}</div>
         </div>
       {% endfor %}
     {% endwith %}
@@ -184,10 +856,16 @@
     {% block isi %}{% endblock %}
   </main>
 
-  <footer class="border-top py-3 mt-2">
-    <div class="container d-flex flex-wrap justify-content-between gap-2 small text-redup" style="max-width: 1200px">
-      <span>Proyek Teknologi Basis Data · Kelompok 2 · Database Terdistribusi</span>
-      <span><i class="bi bi-info-circle"></i> Semua data pasien adalah data sintetik (Faker), bukan data asli.</span>
+  <footer class="app-footer py-3 mt-3">
+    <div class="container-fluid px-3 px-lg-4 d-flex flex-wrap justify-content-between align-items-center gap-2 small text-redup" style="max-width: 1260px">
+      <div class="d-flex align-items-center gap-2">
+        {{ ikon_tugu(15, 'var(--emas)') }}
+        <span><b class="text-hijau">SIMPUS DIY</b> · Sistem Informasi Kunjungan Puskesmas · Jogja Istimewa</span>
+      </div>
+      <div class="d-flex align-items-center gap-3">
+        <span class="d-none d-md-inline-flex">{{ ornamen_kawung() }}</span>
+        <span><i class="bi bi-shield-check"></i> Data simulasi/sintetik.</span>
+      </div>
     </div>
   </footer>
   {% endblock %}
@@ -198,6 +876,35 @@
   {% endif %}
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // Pengendali tema Terang / Gelap (tersimpan di localStorage)
+    (function () {
+      function sinkronTombol(tema) {
+        const gelap = tema === 'dark';
+        document.querySelectorAll('.tombol-tema').forEach(function (btn) {
+          const ikon = btn.querySelector('.ikon-tema');
+          const label = btn.querySelector('.label-tema');
+          if (ikon) ikon.className = gelap ? 'bi bi-sun-fill ikon-tema text-warning' : 'bi bi-moon-stars-fill ikon-tema';
+          if (label) label.textContent = gelap ? 'Mode Terang' : 'Mode Gelap';
+          btn.setAttribute('aria-pressed', gelap ? 'true' : 'false');
+          btn.setAttribute('title', gelap ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap');
+        });
+      }
+
+      const awal = document.documentElement.getAttribute('data-bs-theme') || 'light';
+      sinkronTombol(awal);
+
+      document.addEventListener('click', function (e) {
+        const btn = e.target.closest('.tombol-tema');
+        if (!btn) return;
+        const sekarang = document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'dark' : 'light';
+        const baru = sekarang === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-bs-theme', baru);
+        try { localStorage.setItem('simpusTheme', baru); } catch (err) {}
+        sinkronTombol(baru);
+      });
+    })();
+  </script>
   {% block skrip %}{% endblock %}
 </body>
 </html>

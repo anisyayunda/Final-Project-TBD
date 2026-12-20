@@ -1,24 +1,31 @@
 {% extends "base.html" %}
-{% block judul %}Tambah Kunjungan · Kunjungan Puskesmas DIY{% endblock %}
+{% block judul %}Tambah Kunjungan · Puskesmas DIY{% endblock %}
 
 {% block isi %}
-<div class="mb-4">
-  <h1 class="h2 mb-1">Tambah kunjungan</h1>
-  <p class="text-redup mb-0">Disimpan dalam satu transaksi. Jika salah satu node gagal, tidak ada data yang tersimpan.</p>
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h1 class="h2 mb-1">Tambah Kunjungan Pasien</h1>
+    <p class="text-redup mb-0">Lengkapi data identitas pasien dan hasil pemeriksaan klinis dalam satu formulir terpadu.</p>
+  </div>
+  <a href="{{ url_for('dashboard') }}" class="btn btn-garis">
+    <i class="bi bi-arrow-left me-1"></i> Kembali ke Dashboard
+  </a>
 </div>
 
 <form method="post" id="form-tambah">
   <div class="row g-4">
-    {# Identitas -> Node 1 #}
+    {# Identitas pasien #}
     <div class="col-lg-6">
-      <section class="kartu h-100">
+      <section class="kartu h-100 overflow-hidden">
         <header class="kartu-kepala kepala-identitas">
-          <span><i class="bi bi-person-vcard me-2"></i>Identitas pasien</span>
-          <span class="label-node">→ NODE 1</span>
+          <span class="d-flex align-items-center gap-2">
+            <i class="bi bi-person-vcard-fill"></i> Identitas Pasien
+          </span>
+          <span class="label-bagian" style="color: var(--biru-tua)">Langkah 1</span>
         </header>
         <div class="p-3 p-lg-4 d-flex flex-column gap-3">
           <div>
-            <label for="id_puskesmas" class="form-label">Puskesmas</label>
+            <label for="id_puskesmas" class="form-label">Unit Puskesmas</label>
             <select id="id_puskesmas" name="id_puskesmas" class="form-select" required>
               <option value="">-- pilih puskesmas --</option>
               {% for p in puskesmas %}
@@ -29,61 +36,68 @@
             </select>
           </div>
           <div>
-            <label for="nama_pasien" class="form-label">Nama pasien</label>
-            <input id="nama_pasien" name="nama_pasien" class="form-control" value="{{ form.get('nama_pasien', '') }}" placeholder="Nama lengkap" required>
+            <label for="nama_pasien" class="form-label">Nama Lengkap Pasien</label>
+            <input id="nama_pasien" name="nama_pasien" class="form-control" value="{{ form.get('nama_pasien', '') }}" placeholder="Contoh: Budi Santoso" required>
           </div>
           <div>
-            <label for="tanggal_lahir" class="form-label">Tanggal lahir</label>
+            <label for="tanggal_lahir" class="form-label">Tanggal Lahir</label>
             <input id="tanggal_lahir" type="date" name="tanggal_lahir" class="form-control" value="{{ form.get('tanggal_lahir', '') }}" max="{{ hari_ini }}" required>
           </div>
           <div>
-            <label for="alamat" class="form-label">Alamat</label>
+            <label for="alamat" class="form-label">Alamat Domisili</label>
             <textarea id="alamat" name="alamat" rows="3" class="form-control" placeholder="Jalan, kecamatan, kabupaten/kota" required>{{ form.get('alamat', '') }}</textarea>
           </div>
         </div>
       </section>
     </div>
 
-    {# Data klinis -> Node 2 #}
+    {# Data klinis #}
     <div class="col-lg-6">
-      <section class="kartu h-100">
+      <section class="kartu h-100 overflow-hidden">
         <header class="kartu-kepala kepala-klinis">
-          <span><i class="bi bi-clipboard2-pulse me-2"></i>Data klinis</span>
-          <span class="label-node">→ NODE 2</span>
+          <span class="d-flex align-items-center gap-2">
+            <i class="bi bi-clipboard2-pulse-fill"></i> Data Klinis
+          </span>
+          <span class="label-bagian text-hijau">Langkah 2</span>
         </header>
         <div class="p-3 p-lg-4 d-flex flex-column gap-3">
           <div>
-            <label for="tanggal_kunjungan" class="form-label">Tanggal kunjungan</label>
+            <label for="tanggal_kunjungan" class="form-label">Tanggal Kunjungan</label>
             <input id="tanggal_kunjungan" type="date" name="tanggal_kunjungan" class="form-control" value="{{ form.get('tanggal_kunjungan', hari_ini) }}" required>
           </div>
           <div>
-            <label for="keluhan" class="form-label">Keluhan</label>
-            <input id="keluhan" name="keluhan" class="form-control" value="{{ form.get('keluhan', '') }}" placeholder="Contoh: Demam" required>
+            <label for="keluhan" class="form-label">Keluhan Utama</label>
+            <input id="keluhan" name="keluhan" class="form-control" value="{{ form.get('keluhan', '') }}" placeholder="Contoh: Demam dan batuk" required>
           </div>
           <div>
             <label for="diagnosis" class="form-label">Diagnosis</label>
             <input id="diagnosis" name="diagnosis" class="form-control" value="{{ form.get('diagnosis', '') }}" placeholder="Contoh: ISPA" required>
           </div>
           <div>
-            <label for="tindakan" class="form-label">Tindakan</label>
-            <input id="tindakan" name="tindakan" class="form-control" value="{{ form.get('tindakan', '') }}" placeholder="Contoh: Pemberian obat" required>
+            <label for="tindakan" class="form-label">Tindakan / Terapi</label>
+            <input id="tindakan" name="tindakan" class="form-control" value="{{ form.get('tindakan', '') }}" placeholder="Contoh: Pemberian obat & istirahat" required>
           </div>
         </div>
       </section>
     </div>
   </div>
 
-  <div class="d-flex flex-wrap justify-content-end gap-2 mt-4">
-    <a href="{{ url_for('dashboard') }}" class="btn btn-light border px-4 fw-bold">Batal</a>
-    <button type="submit" id="tombol-simpan" class="btn btn-hijau px-4"><i class="bi bi-database-check"></i> Simpan ke kedua node</button>
+  <div class="kartu p-3 px-4 mt-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="small text-redup">
+      <i class="bi bi-shield-check text-hijau me-1"></i> Seluruh data akan divalidasi dan disimpan secara otomatis dalam satu pencatatan.
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('dashboard') }}" class="btn btn-batal px-4">Batal</a>
+      <button type="submit" id="tombol-simpan" class="btn btn-hijau px-4">
+        <i class="bi bi-check2-circle me-1"></i> Simpan Kunjungan
+      </button>
+    </div>
   </div>
 </form>
 {% endblock %}
 
 {% block skrip %}
 <script>
-  // Saat form dikirim: tombol berubah jadi "Menyimpan…" dan tidak bisa diklik lagi,
-  // supaya kunjungan tidak tersimpan dua kali karena klik ganda.
   document.getElementById('form-tambah').addEventListener('submit', function () {
     const tombol = document.getElementById('tombol-simpan');
     tombol.disabled = true;

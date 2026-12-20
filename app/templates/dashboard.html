@@ -1,78 +1,159 @@
 {% extends "base.html" %}
-{% block judul %}Dashboard · Kunjungan Puskesmas DIY{% endblock %}
+{% from "_lambang.html" import ikon_tugu %}
+{% block judul %}Dashboard · Puskesmas DIY{% endblock %}
 
 {% block isi %}
-<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
-  <div>
-    <h1 class="h2 mb-1">Dashboard</h1>
-    <p class="text-redup mb-0">Ringkasan kunjungan dari dua node database terdistribusi.</p>
+{# Banner sambutan puskesmas bernuansa DIY #}
+<section class="banner-puskesmas mb-4">
+  <div class="row align-items-center g-3 position-relative" style="z-index: 1">
+    <div class="col-lg-8">
+      <div class="banner-chip mb-2">
+        {{ ikon_tugu(15, '#FFE49E') }}
+        Portal Layanan Kesehatan · Jogja Istimewa
+      </div>
+      <h1 class="h2 fw-heavy mb-2 text-white">Sugeng Rawuh, Petugas Layanan</h1>
+      <p class="mb-0" style="color: #D9F4EC; max-width: 590px; font-size: 14.5px; line-height: 1.6">
+        Pantau ringkasan kunjungan pasien, distribusi wilayah, dan pencatatan rekam medis
+        di seluruh unit puskesmas Daerah Istimewa Yogyakarta.
+      </p>
+    </div>
+    <div class="col-lg-4 d-flex flex-wrap justify-content-lg-end gap-2">
+      <a href="{{ url_for('cari') }}" class="btn btn-kaca">
+        <i class="bi bi-search me-1"></i> Cari Data
+      </a>
+      <a href="{{ url_for('tambah') }}" class="btn btn-putih">
+        <i class="bi bi-plus-lg me-1"></i> Tambah Kunjungan
+      </a>
+    </div>
   </div>
-  <a href="{{ url_for('tambah') }}" class="btn btn-hijau"><i class="bi bi-plus-lg"></i> Tambah kunjungan</a>
-</div>
+</section>
 
 {% for teks in peringatan %}
-<div class="alert alert-warning d-flex align-items-center gap-2" role="alert">
+<div class="alert alert-warning d-flex align-items-center gap-2 mb-4" role="alert">
   <i class="bi bi-exclamation-triangle-fill fs-5"></i><div>{{ teks }}</div>
 </div>
 {% endfor %}
 
-{# Kartu angka #}
+{# 4 Kartu Ringkasan Puskesmas #}
 <div class="row g-3 mb-4">
-  <div class="col-sm-6 col-lg-3">
-    <div class="kartu p-3 p-lg-4 h-100">
-      <div class="small fw-semibold text-redup">Total kunjungan</div>
-      <div class="fs-2 fw-heavy mt-1">{{ total | angka }}</div>
-      <div class="small text-redup">Semua puskesmas</div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="kartu kartu-stat p-3 p-lg-4 h-100 d-flex flex-column justify-content-between">
+      <div class="d-flex justify-content-between align-items-start gap-2">
+        <div>
+          <div class="small fw-semibold text-redup">Total Kunjungan</div>
+          <div class="fs-2 fw-heavy tabular mt-1 lh-sm">{{ total | angka }}</div>
+        </div>
+        <span class="ikon-stat ikon-teal"><i class="bi bi-people-fill"></i></span>
+      </div>
+      <div class="small text-redup mt-3 pt-2 border-top border-tema">
+        <i class="bi bi-calendar2-check text-hijau me-1"></i> Akumulasi seluruh puskesmas
+      </div>
     </div>
   </div>
-  <div class="col-sm-6 col-lg-3">
-    <div class="kartu p-3 p-lg-4 h-100">
-      <div class="small fw-semibold text-redup">Puskesmas</div>
-      <div class="fs-2 fw-heavy mt-1">{{ jumlah_puskesmas | angka }}</div>
-      <div class="small text-redup">5 kabupaten/kota DIY</div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="kartu kartu-stat p-3 p-lg-4 h-100 d-flex flex-column justify-content-between">
+      <div class="d-flex justify-content-between align-items-start gap-2">
+        <div>
+          <div class="small fw-semibold text-redup">Unit Puskesmas</div>
+          <div class="fs-2 fw-heavy tabular mt-1 lh-sm">{{ jumlah_puskesmas | angka }}</div>
+        </div>
+        <span class="ikon-stat ikon-emas"><i class="bi bi-hospital-fill"></i></span>
+      </div>
+      <div class="small text-redup mt-3 pt-2 border-top border-tema">
+        <i class="bi bi-geo-alt-fill text-emas me-1"></i> 5 kabupaten/kota DIY
+      </div>
     </div>
   </div>
-  {% for n, label, tabel in [(node1, 'Node 1 · Identitas', 'kunjungan_identitas'), (node2, 'Node 2 · Klinis', 'kunjungan_klinis')] %}
-  <div class="col-sm-6 col-lg-3">
-    <div class="kartu p-3 p-lg-4 h-100">
-      <div class="d-flex justify-content-between align-items-center">
-        <span class="small fw-semibold text-redup">{{ label }}</span>
-        {% if n.hidup %}
-          <span class="small fw-bold" style="color: #11643F"><span class="titik titik-hidup"></span> Hidup</span>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="kartu kartu-stat p-3 p-lg-4 h-100 d-flex flex-column justify-content-between">
+      <div class="d-flex justify-content-between align-items-start gap-2">
+        <div>
+          <div class="small fw-semibold text-redup">Data Identitas</div>
+          <div class="fs-2 fw-heavy tabular mt-1 lh-sm {{ '' if node1.hidup else 'text-secondary' }}">
+            {{ node1.jumlah_baris | angka if node1.hidup else '—' }}
+          </div>
+        </div>
+        <span class="ikon-stat ikon-biru"><i class="bi bi-person-vcard-fill"></i></span>
+      </div>
+      <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top border-tema">
+        <span class="small text-redup">Berkas pasien</span>
+        {% if node1.hidup %}
+          <span class="pil-status status-hidup" style="padding: 3px 9px; font-size: 11px"><span class="titik titik-hidup"></span> Aktif</span>
         {% else %}
-          <span class="small fw-bold" style="color: #7A1A12"><span class="titik titik-mati"></span> Mati</span>
+          <span class="pil-status status-mati" style="padding: 3px 9px; font-size: 11px"><span class="titik titik-mati"></span> Gangguan</span>
         {% endif %}
       </div>
-      <div class="fs-2 fw-heavy mt-1 {{ '' if n.hidup else 'text-secondary' }}">{{ n.jumlah_baris | angka if n.hidup else '—' }}</div>
-      <div class="small text-redup">baris {{ tabel }}</div>
     </div>
   </div>
-  {% endfor %}
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="kartu kartu-stat p-3 p-lg-4 h-100 d-flex flex-column justify-content-between">
+      <div class="d-flex justify-content-between align-items-start gap-2">
+        <div>
+          <div class="small fw-semibold text-redup">Rekam Klinis</div>
+          <div class="fs-2 fw-heavy tabular mt-1 lh-sm {{ '' if node2.hidup else 'text-secondary' }}">
+            {{ node2.jumlah_baris | angka if node2.hidup else '—' }}
+          </div>
+        </div>
+        <span class="ikon-stat ikon-mint"><i class="bi bi-clipboard2-pulse-fill"></i></span>
+      </div>
+      <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top border-tema">
+        <span class="small text-redup">Riwayat periksa</span>
+        {% if node2.hidup %}
+          <span class="pil-status status-hidup" style="padding: 3px 9px; font-size: 11px"><span class="titik titik-hidup"></span> Aktif</span>
+        {% else %}
+          <span class="pil-status status-mati" style="padding: 3px 9px; font-size: 11px"><span class="titik titik-mati"></span> Gangguan</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
 </div>
 
 <div class="row g-4">
   {# Tabel kunjungan terbaru #}
   <div class="col-lg-8">
     <section class="kartu p-3 p-lg-4 h-100">
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h2 class="h5 mb-0">Kunjungan terbaru</h2>
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+        <div>
+          <h2 class="h5 mb-0">Kunjungan Pasien Terbaru</h2>
+          <div class="small text-redup">Klik nomor kunjungan untuk melihat detail lengkap.</div>
+        </div>
         <form action="{{ url_for('cari') }}" method="get" class="d-flex gap-2">
-          <label for="q" class="visually-hidden">Nomor kunjungan</label>
-          <input id="q" name="id" class="form-control form-control-sm" placeholder="Cari nomor kunjungan…" style="width: 210px">
+          <div class="input-group input-group-sm input-ikon" style="width: 220px">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input id="q" name="id" class="form-control" placeholder="Nomor kunjungan…" style="padding: 7px 12px 7px 0">
+          </div>
           <button type="submit" class="btn btn-hijau btn-sm px-3">Cari</button>
         </form>
       </div>
       {% if terbaru %}
       <div class="table-responsive">
         <table class="table table-app align-middle mb-0">
-          <thead><tr><th>No.</th><th>Nama pasien</th><th>Puskesmas</th><th>Tanggal</th><th>Diagnosis</th></tr></thead>
+          <thead>
+            <tr>
+              <th>No.</th>
+              <th>Nama Pasien</th>
+              <th>Puskesmas</th>
+              <th>Tanggal</th>
+              <th>Diagnosis</th>
+            </tr>
+          </thead>
           <tbody>
             {% for r in terbaru %}
             <tr>
-              <td class="fw-bold"><a href="{{ url_for('cari', id=r.id_kunjungan) }}">{{ r.id_kunjungan }}</a></td>
-              <td>{{ r.nama_pasien }}</td>
-              <td>{{ r.nama_puskesmas }}</td>
-              <td class="nowrap">{{ r.tanggal_kunjungan | tgl }}</td>
+              <td>
+                <a class="id-pil" href="{{ url_for('cari', id=r.id_kunjungan) }}">#{{ r.id_kunjungan }}</a>
+              </td>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <span class="avatar-pasien">{{ (r.nama_pasien or 'P')[:1] | upper }}</span>
+                  <span class="fw-semibold">{{ r.nama_pasien }}</span>
+                </div>
+              </td>
+              <td class="text-redup">{{ r.nama_puskesmas }}</td>
+              <td class="nowrap tabular text-redup">{{ r.tanggal_kunjungan | tgl }}</td>
               <td><span class="pil-diagnosis">{{ r.diagnosis }}</span></td>
             </tr>
             {% endfor %}
@@ -80,27 +161,48 @@
         </table>
       </div>
       {% else %}
-      <div class="kartu-mati p-4 text-center"><i class="bi bi-lock fs-3"></i><div class="fw-bold mt-1">Data tidak tersedia</div></div>
+      <div class="kartu-mati p-5 text-center">
+        <i class="bi bi-clipboard2-x fs-2"></i>
+        <div class="fw-bold mt-2">Belum dapat menampilkan daftar kunjungan</div>
+        <div class="small mt-1">Pastikan layanan data sedang aktif di menu Status Layanan.</div>
+      </div>
       {% endif %}
     </section>
   </div>
 
   {# Grafik kunjungan per wilayah #}
   <div class="col-lg-4">
-    <section class="kartu p-3 p-lg-4 h-100">
-      <h2 class="h5 mb-3">Kunjungan per wilayah</h2>
+    <section class="kartu p-3 p-lg-4 h-100 d-flex flex-column">
+      <div class="mb-3">
+        <h2 class="h5 mb-0">Sebaran per Wilayah</h2>
+        <div class="small text-redup">Jumlah kunjungan di setiap kabupaten/kota DIY.</div>
+      </div>
       {% if per_wilayah %}
-      <div class="d-flex flex-column gap-3 small">
+      <div class="d-flex flex-column gap-3 small flex-grow-1">
         {% for w in per_wilayah %}
         <div>
-          <div class="d-flex justify-content-between"><span>{{ w.kabupaten_kota }}</span><b>{{ w.jumlah | angka }}</b></div>
-          <div class="bar mt-1"><div style="width: {{ w.persen }}%"></div></div>
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="fw-semibold"><i class="bi bi-geo-alt text-hijau me-1"></i>{{ w.kabupaten_kota }}</span>
+            <b class="tabular text-hijau">{{ w.jumlah | angka }}</b>
+          </div>
+          <div class="bar"><div style="width: {{ w.persen }}%"></div></div>
         </div>
         {% endfor %}
       </div>
-      <p class="small text-redup mt-3 mb-0">Dihitung dari data identitas di Node 1.</p>
+      <div class="kotak-info-lunak rounded-4 p-3 mt-4 d-flex align-items-center gap-3">
+        <span class="ikon-stat ikon-teal" style="width: 40px; height: 40px; font-size: 17px; border-radius: 12px">
+          {{ ikon_tugu(18, 'currentColor') }}
+        </span>
+        <div class="small lh-sm">
+          <div class="fw-bold">Cakupan Wilayah DIY</div>
+          <div class="text-redup">{{ jumlah_puskesmas | angka if jumlah_puskesmas is not none else '—' }} puskesmas terhubung di 5 daerah.</div>
+        </div>
+      </div>
       {% else %}
-      <div class="kartu-mati p-4 text-center"><i class="bi bi-lock fs-3"></i><div class="fw-bold mt-1">Data tidak tersedia</div></div>
+      <div class="kartu-mati p-5 text-center my-auto">
+        <i class="bi bi-map fs-2"></i>
+        <div class="fw-bold mt-2">Data wilayah belum tersedia</div>
+      </div>
       {% endif %}
     </section>
   </div>

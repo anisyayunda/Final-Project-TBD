@@ -84,8 +84,9 @@ def login():
 
 @app.route("/logout")
 def logout():
+    peran_terakhir = session.get("peran")
     session.clear()
-    return redirect(url_for("login"))
+    return render_template("logout.html", peran_terakhir=peran_terakhir)
 
 
 # ------------------------------------------------------------------

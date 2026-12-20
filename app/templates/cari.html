@@ -1,27 +1,30 @@
 {% extends "base.html" %}
-{% block judul %}{{ 'Cari Kunjungan' if peran == 'petugas' else 'Data Klinis' }} · Kunjungan Puskesmas DIY{% endblock %}
+{% from "_lambang.html" import ikon_tugu %}
+{% block judul %}{{ 'Cari Kunjungan' if peran == 'petugas' else 'Data Klinis' }} · Puskesmas DIY{% endblock %}
 
 {# Kartu data klinis, dipakai petugas & analis #}
 {% macro kartu_klinis(d) -%}
-<section class="kartu h-100">
+<section class="kartu h-100 overflow-hidden">
   <header class="kartu-kepala kepala-klinis">
-    <span><i class="bi bi-clipboard2-pulse me-2"></i>Data klinis</span>
-    <span class="label-node">NODE 2</span>
+    <span class="d-flex align-items-center gap-2">
+      <i class="bi bi-clipboard2-pulse-fill"></i> Data Klinis
+    </span>
+    <span class="label-bagian text-hijau">Rekam Medis</span>
   </header>
-  <dl class="data-baris row mx-0 px-3 pb-2 mb-0">
-    <dt class="col-5">Tanggal kunjungan</dt><dd class="col-7 fw-bold">{{ d.tanggal_kunjungan | tgl }}</dd>
-    <dt class="col-5">Keluhan</dt><dd class="col-7">{{ d.keluhan }}</dd>
+  <dl class="data-baris row mx-0 px-4 py-2 mb-0">
+    <dt class="col-5">Tanggal Kunjungan</dt><dd class="col-7 fw-bold tabular">{{ d.tanggal_kunjungan | tgl }}</dd>
+    <dt class="col-5">Keluhan Utama</dt><dd class="col-7">{{ d.keluhan }}</dd>
     <dt class="col-5">Diagnosis</dt><dd class="col-7"><span class="pil-diagnosis" style="font-size: 13px">{{ d.diagnosis }}</span></dd>
-    <dt class="col-5 border-0">Tindakan</dt><dd class="col-7 border-0">{{ d.tindakan }}</dd>
+    <dt class="col-5 border-0">Tindakan Medis</dt><dd class="col-7 border-0 fw-semibold">{{ d.tindakan }}</dd>
   </dl>
 </section>
 {%- endmacro %}
 
-{% macro kartu_tidak_tersedia(judul, node) -%}
-<section class="kartu-mati h-100 d-flex flex-column align-items-center justify-content-center text-center p-4 gap-1">
-  <i class="bi bi-lock fs-2"></i>
-  <div class="fw-bold">{{ judul }} tidak tersedia</div>
-  <div class="small">Node {{ node }} tidak dapat dihubungi</div>
+{% macro kartu_tidak_tersedia(judul, keterangan) -%}
+<section class="kartu-mati h-100 d-flex flex-column align-items-center justify-content-center text-center p-5 gap-2">
+  <span class="ikon-stat permukaan-halus text-redup"><i class="bi bi-cloud-slash"></i></span>
+  <div class="fw-bold mt-1">{{ judul }} sementara tidak tersedia</div>
+  <div class="small">{{ keterangan }}</div>
 </section>
 {%- endmacro %}
 
@@ -29,95 +32,142 @@
 
 {% if peran == 'petugas' %}
 {# ============================ PETUGAS ============================ #}
-<form method="get" class="kartu p-3 p-lg-4 mb-4 row g-2 align-items-end mx-0">
-  <div class="col-sm">
-    <label for="id" class="form-label">Nomor kunjungan</label>
-    <input id="id" name="id" value="{{ id_kunjungan }}" class="form-control" placeholder="contoh: 1" inputmode="numeric">
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h1 class="h2 mb-1">Cari Kunjungan Pasien</h1>
+    <p class="text-redup mb-0">Temukan berkas identitas pasien dan riwayat klinis berdasarkan nomor kunjungan.</p>
   </div>
-  <div class="col-sm-auto"><button type="submit" class="btn btn-hijau px-4"><i class="bi bi-search"></i> Cari</button></div>
+  <a href="{{ url_for('tambah') }}" class="btn btn-garis">
+    <i class="bi bi-plus-lg me-1"></i> Tambah Kunjungan
+  </a>
+</div>
+
+<form method="get" class="kartu p-3 p-lg-4 mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-sm">
+      <label for="id" class="form-label">Nomor Kunjungan</label>
+      <div class="input-group input-ikon">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input id="id" name="id" value="{{ id_kunjungan }}" class="form-control" placeholder="Masukkan nomor kunjungan, contoh: 1" inputmode="numeric">
+      </div>
+    </div>
+    <div class="col-sm-auto">
+      <button type="submit" class="btn btn-hijau px-4 w-100">
+        <i class="bi bi-search me-1"></i> Cari Data
+      </button>
+    </div>
+  </div>
 </form>
 
-{% if error %}<div class="alert alert-danger d-flex align-items-center gap-2"><i class="bi bi-exclamation-octagon-fill fs-5"></i><div>{{ error }}</div></div>{% endif %}
-{% if peringatan %}<div class="alert alert-warning d-flex align-items-center gap-2"><i class="bi bi-exclamation-triangle-fill fs-5"></i><div>{{ peringatan }}</div></div>{% endif %}
+{% if error %}<div class="alert alert-danger d-flex align-items-center gap-2 mb-3"><i class="bi bi-exclamation-octagon-fill fs-5"></i><div>{{ error }}</div></div>{% endif %}
+{% if peringatan %}<div class="alert alert-warning d-flex align-items-center gap-2 mb-3"><i class="bi bi-exclamation-triangle-fill fs-5"></i><div>{{ peringatan }}</div></div>{% endif %}
 
 {% if data %}
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-  <div>
-    <div class="small fw-semibold text-redup">Kunjungan</div>
-    <h1 class="h3 mb-0">Nomor {{ data.id_kunjungan }}</h1>
+<div class="kartu kartu-detail-header p-3 px-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+  <div class="d-flex align-items-center gap-3">
+    <span class="ikon-stat ikon-teal"><i class="bi bi-file-earmark-medical-fill"></i></span>
+    <div>
+      <div class="small fw-semibold text-redup">Detail Berkas Kunjungan</div>
+      <h2 class="h4 mb-0 tabular">Kunjungan #{{ data.id_kunjungan }}</h2>
+    </div>
   </div>
-  <span class="small bg-white border rounded-pill px-3 py-2">Dari view <b>kunjungan_lengkap</b> = Node 1 JOIN Node 2</span>
+  <span class="badge-peran badge-petugas"><i class="bi bi-check2-circle"></i> Rekam Kunjungan Terpadu</span>
 </div>
 
 <div class="row g-4">
   <div class="col-lg-6">
     {% if data.nama_pasien %}
-    <section class="kartu h-100">
+    <section class="kartu h-100 overflow-hidden">
       <header class="kartu-kepala kepala-identitas">
-        <span><i class="bi bi-person-vcard me-2"></i>Identitas pasien</span>
-        <span class="label-node">NODE 1</span>
+        <span class="d-flex align-items-center gap-2">
+          <i class="bi bi-person-vcard-fill"></i> Identitas Pasien
+        </span>
+        <span class="label-bagian" style="color: var(--biru-tua)">Data Pribadi</span>
       </header>
-      <dl class="data-baris row mx-0 px-3 pb-2 mb-0">
-        <dt class="col-4">Nama</dt><dd class="col-8 fw-bold">{{ data.nama_pasien }}</dd>
-        <dt class="col-4">Tanggal lahir</dt><dd class="col-8">{{ data.tanggal_lahir | tgl }}</dd>
+      <dl class="data-baris row mx-0 px-4 py-2 mb-0">
+        <dt class="col-4">Nama Lengkap</dt><dd class="col-8 fw-bold">{{ data.nama_pasien }}</dd>
+        <dt class="col-4">Tanggal Lahir</dt><dd class="col-8 tabular">{{ data.tanggal_lahir | tgl }}</dd>
         <dt class="col-4">Alamat</dt><dd class="col-8">{{ data.alamat }}</dd>
-        <dt class="col-4 border-0">Puskesmas</dt><dd class="col-8 border-0">{{ data.nama_puskesmas }} ({{ data.kabupaten_kota }})</dd>
+        <dt class="col-4 border-0">Puskesmas</dt><dd class="col-8 border-0 fw-semibold">{{ data.nama_puskesmas }} <span class="text-redup fw-normal">({{ data.kabupaten_kota }})</span></dd>
       </dl>
     </section>
     {% else %}
-      {{ kartu_tidak_tersedia('Identitas', 1) }}
+      {{ kartu_tidak_tersedia('Identitas pasien', 'Layanan data identitas sedang mengalami gangguan.') }}
     {% endif %}
   </div>
   <div class="col-lg-6">
-    {% if data.diagnosis %}{{ kartu_klinis(data) }}{% else %}{{ kartu_tidak_tersedia('Data klinis', 2) }}{% endif %}
+    {% if data.diagnosis %}{{ kartu_klinis(data) }}{% else %}{{ kartu_tidak_tersedia('Data klinis', 'Layanan rekam medis sedang mengalami gangguan.') }}{% endif %}
   </div>
 </div>
 {% elif not error %}
 <div class="kartu p-5 text-center text-redup">
-  <i class="bi bi-search fs-2"></i>
-  <div class="fw-bold mt-2">Masukkan nomor kunjungan untuk melihat data lengkapnya.</div>
-  <div class="small">Data identitas diambil dari Node 1, data klinis dari Node 2.</div>
+  <div class="d-inline-flex align-items-center justify-content-center mb-3 ikon-teal" style="width: 64px; height: 64px; border-radius: 20px">
+    <i class="bi bi-search fs-2"></i>
+  </div>
+  <div class="fw-bold text-utama fs-5">Masukkan nomor kunjungan untuk melihat berkas</div>
+  <div class="small mt-1">Data identitas pasien dan riwayat pemeriksaan klinis akan ditampilkan berdampingan.</div>
 </div>
 {% endif %}
 
 {% else %}
 {# ============================ ANALIS ============================ #}
-<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
-  <div>
-    <h1 class="h2 mb-1">Data klinis</h1>
-    <p class="text-redup mb-0">Semua data di halaman ini dibaca dari Node 2.</p>
+<section class="banner-puskesmas mb-4" style="padding: 24px 28px">
+  <div class="row align-items-center g-3 position-relative" style="z-index: 1">
+    <div class="col-lg-7">
+      <div class="banner-chip mb-2">{{ ikon_tugu(15, '#FFE49E') }} Ruang Analis Kesehatan · DIY</div>
+      <h1 class="h2 fw-heavy mb-1 text-white">Data &amp; Statistik Klinis</h1>
+      <p class="mb-0" style="color: #D9F4EC; font-size: 14px">
+        Pantau tren diagnosis dan riwayat pemeriksaan kunjungan puskesmas di DIY tanpa menampilkan identitas pribadi pasien.
+      </p>
+    </div>
+    <div class="col-lg-5">
+      <form method="get" class="d-flex gap-2 justify-content-lg-end">
+        <div class="input-group" style="max-width: 260px">
+          <input id="id" name="id" value="{{ id_kunjungan }}" class="form-control border-0 bg-white text-dark" placeholder="Cari nomor kunjungan…" inputmode="numeric">
+        </div>
+        <button type="submit" class="btn btn-putih"><i class="bi bi-search me-1"></i> Cari</button>
+      </form>
+    </div>
   </div>
-  <form method="get" class="d-flex gap-2">
-    <label for="id" class="visually-hidden">Nomor kunjungan</label>
-    <input id="id" name="id" value="{{ id_kunjungan }}" class="form-control" placeholder="Cari nomor kunjungan…" style="width: 230px" inputmode="numeric">
-    <button type="submit" class="btn btn-hijau"><i class="bi bi-search"></i> Cari</button>
-  </form>
+</section>
+
+<div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div class="d-flex align-items-center gap-2">
+    <i class="bi bi-shield-lock-fill fs-5"></i>
+    <div><b>Privasi pasien terlindungi.</b> Akun analis hanya dapat mengakses informasi klinis &amp; rekap diagnosis tanpa nama, tanggal lahir, maupun alamat pasien.</div>
+  </div>
+  <a href="{{ url_for('uji_akses') }}" class="btn btn-sm fw-bold nowrap btn-cek-privasi">
+    <i class="bi bi-shield-check me-1"></i> Cek pembatasan akses
+  </a>
 </div>
 
-<div class="alert d-flex align-items-center gap-2" style="background: #FFF4D6; color: #5C3D00">
-  <i class="bi bi-lock-fill fs-5"></i>
-  <div><b>Mode analis.</b> Nama, tanggal lahir dan alamat pasien tidak dapat dibaca. Pembatasan ini diatur oleh GRANT di database, bukan oleh tampilan.</div>
-</div>
-
-{% if error %}<div class="alert alert-danger d-flex align-items-center gap-2"><i class="bi bi-exclamation-octagon-fill fs-5"></i><div>{{ error }}</div></div>{% endif %}
+{% if error %}<div class="alert alert-danger d-flex align-items-center gap-2 mb-4"><i class="bi bi-exclamation-octagon-fill fs-5"></i><div>{{ error }}</div></div>{% endif %}
 
 {% if data %}
-<div class="row mb-4"><div class="col-lg-6">
-  <div class="small fw-semibold text-redup mb-2">Kunjungan nomor {{ data.id_kunjungan }}</div>
-  {{ kartu_klinis(data) }}
-</div></div>
+<div class="row mb-4">
+  <div class="col-lg-6">
+    <div class="small fw-bold text-redup mb-2 text-uppercase" style="letter-spacing: 0.05em">Hasil Pencarian · Kunjungan #{{ data.id_kunjungan }}</div>
+    {{ kartu_klinis(data) }}
+  </div>
+</div>
 {% endif %}
 
 <div class="row g-4">
   <div class="col-lg-5">
     <section class="kartu p-3 p-lg-4 h-100">
-      <h2 class="h5 mb-3">Rekap diagnosis</h2>
+      <div class="mb-3">
+        <h2 class="h5 mb-0">Rekap Diagnosis</h2>
+        <div class="small text-redup">Distribusi keluhan & diagnosis terbanyak.</div>
+      </div>
       {% set terbanyak = rekap[0].jumlah if rekap else 0 %}
-      <div class="d-flex flex-column gap-2 small">
+      <div class="d-flex flex-column gap-3 small">
         {% for r in rekap %}
         <div>
-          <div class="d-flex justify-content-between"><span>{{ r.diagnosis }}</span><b>{{ r.jumlah | angka }}</b></div>
-          <div class="bar mt-1"><div style="width: {{ (r.jumlah * 100 / terbanyak) | round | int if terbanyak else 0 }}%"></div></div>
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="fw-semibold">{{ r.diagnosis }}</span>
+            <b class="tabular text-hijau">{{ r.jumlah | angka }}</b>
+          </div>
+          <div class="bar"><div style="width: {{ (r.jumlah * 100 / terbanyak) | round | int if terbanyak else 0 }}%"></div></div>
         </div>
         {% endfor %}
       </div>
@@ -125,24 +175,26 @@
   </div>
   <div class="col-lg-7">
     <section class="kartu p-3 p-lg-4 h-100">
-      <h2 class="h5 mb-3">Kunjungan terbaru</h2>
+      <div class="mb-3">
+        <h2 class="h5 mb-0">Pemeriksaan Terbaru</h2>
+        <div class="small text-redup">10 kunjungan klinis terakhir yang tercatat.</div>
+      </div>
       <div class="table-responsive">
         <table class="table table-app align-middle mb-0">
           <thead><tr><th>No.</th><th>Tanggal</th><th>Keluhan</th><th>Diagnosis</th><th>Tindakan</th></tr></thead>
           <tbody>
             {% for r in terbaru %}
             <tr>
-              <td class="fw-bold"><a href="{{ url_for('cari', id=r.id_kunjungan) }}">{{ r.id_kunjungan }}</a></td>
-              <td class="nowrap">{{ r.tanggal_kunjungan | tgl }}</td>
+              <td><a class="id-pil" href="{{ url_for('cari', id=r.id_kunjungan) }}">#{{ r.id_kunjungan }}</a></td>
+              <td class="nowrap tabular text-redup">{{ r.tanggal_kunjungan | tgl }}</td>
               <td>{{ r.keluhan }}</td>
-              <td>{{ r.diagnosis }}</td>
-              <td>{{ r.tindakan }}</td>
+              <td><span class="pil-diagnosis">{{ r.diagnosis }}</span></td>
+              <td class="text-redup">{{ r.tindakan }}</td>
             </tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
-      <p class="small text-redup mt-3 mb-0">Tidak ada kolom nama atau alamat: analis tidak bisa membaca Node 1.</p>
     </section>
   </div>
 </div>
