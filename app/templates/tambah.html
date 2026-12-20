@@ -7,7 +7,7 @@
   <p class="text-redup mb-0">Disimpan dalam satu transaksi. Jika salah satu node gagal, tidak ada data yang tersimpan.</p>
 </div>
 
-<form method="post">
+<form method="post" id="form-tambah">
   <div class="row g-4">
     {# Identitas -> Node 1 #}
     <div class="col-lg-6">
@@ -75,7 +75,19 @@
 
   <div class="d-flex flex-wrap justify-content-end gap-2 mt-4">
     <a href="{{ url_for('dashboard') }}" class="btn btn-light border px-4 fw-bold">Batal</a>
-    <button type="submit" class="btn btn-hijau px-4"><i class="bi bi-database-check"></i> Simpan ke kedua node</button>
+    <button type="submit" id="tombol-simpan" class="btn btn-hijau px-4"><i class="bi bi-database-check"></i> Simpan ke kedua node</button>
   </div>
 </form>
+{% endblock %}
+
+{% block skrip %}
+<script>
+  // Saat form dikirim: tombol berubah jadi "Menyimpan…" dan tidak bisa diklik lagi,
+  // supaya kunjungan tidak tersimpan dua kali karena klik ganda.
+  document.getElementById('form-tambah').addEventListener('submit', function () {
+    const tombol = document.getElementById('tombol-simpan');
+    tombol.disabled = true;
+    tombol.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Menyimpan…';
+  });
+</script>
 {% endblock %}

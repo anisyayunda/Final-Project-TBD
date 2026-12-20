@@ -5,9 +5,19 @@
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
   <div>
     <h1 class="h2 mb-1">Status node</h1>
-    <p class="text-redup mb-0">Diperiksa setiap halaman dimuat, batas waktu koneksi 2 detik.</p>
+    <p class="text-redup mb-0">
+      Terakhir diperiksa: <b>{{ diperiksa }}</b> · batas waktu koneksi 2 detik
+    </p>
   </div>
-  <a href="{{ url_for('status') }}" class="btn btn-garis"><i class="bi bi-arrow-clockwise"></i> Muat ulang</a>
+  <div class="d-flex flex-wrap align-items-center gap-3">
+    <div class="form-check form-switch mb-0">
+      <input class="form-check-input" type="checkbox" role="switch" id="otomatis" checked>
+      <label class="form-check-label small fw-semibold" for="otomatis">
+        Perbarui otomatis <span id="hitung" class="text-redup fw-normal"></span>
+      </label>
+    </div>
+    <a href="{{ url_for('status') }}" class="btn btn-garis"><i class="bi bi-arrow-clockwise"></i> Muat ulang</a>
+  </div>
 </div>
 
 <div class="row g-4 mb-4">
@@ -81,4 +91,36 @@
   {% endif %}
 </section>
 {% endif %}
+{% endblock %}
+
+{% block skrip %}
+<script>
+  // Perbarui halaman otomatis setiap 5 detik, supaya saat demo
+  // perubahan node hidup/mati langsung terlihat tanpa klik apa pun.
+  (function () {
+    const JEDA = 5;
+    const sakelar = document.getElementById('otomatis');
+    const hitung = document.getElementById('hitung');
+    let sisa = JEDA;
+
+    // Ingat pilihan on/off di browser ini (jika browser mengizinkan)
+    try { if (localStorage.getItem('statusOtomatis') === 'mati') sakelar.checked = false; } catch (e) {}
+    sakelar.addEventListener('change', function () {
+      try { localStorage.setItem('statusOtomatis', sakelar.checked ? 'nyala' : 'mati'); } catch (e) {}
+      sisa = JEDA; tampilkan();
+    });
+
+    function tampilkan() {
+      hitung.textContent = sakelar.checked ? '(dalam ' + sisa + ' dtk)' : '(nonaktif)';
+    }
+
+    tampilkan();
+    setInterval(function () {
+      if (!sakelar.checked) return;
+      sisa -= 1;
+      if (sisa <= 0) { window.location.reload(); return; }
+      tampilkan();
+    }, 1000);
+  })();
+</script>
 {% endblock %}

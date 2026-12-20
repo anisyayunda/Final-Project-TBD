@@ -7,7 +7,7 @@ Jalankan dari folder proyek:
 Lalu buka http://localhost:5000
 """
 import os
-from datetime import date
+from datetime import date, datetime
 from functools import wraps
 
 from flask import Flask, flash, redirect, render_template, request, session, url_for
@@ -234,7 +234,12 @@ def tambah():
 @app.route("/status")
 @wajib_login()
 def status():
-    return render_template("status_node.html", peran=session["peran"], nodes=db.status_node())
+    return render_template(
+        "status_node.html",
+        peran=session["peran"],
+        nodes=db.status_node(),
+        diperiksa=datetime.now().strftime("%H.%M.%S"),
+    )
 
 
 if __name__ == "__main__":
