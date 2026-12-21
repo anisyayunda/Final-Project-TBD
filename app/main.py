@@ -1,18 +1,13 @@
-"""
-Aplikasi web Kunjungan Puskesmas DIY (Kelompok 2 - Database Terdistribusi).
-
-Jalankan dari folder proyek:
-    pip install -r requirements.txt
-    python app/main.py
-Lalu buka http://localhost:5000
-"""
 import os
+import sys
 from datetime import date, datetime
 from functools import wraps
 
 from flask import Flask, flash, redirect, render_template, request, session, url_for
 
-import db
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import db  # noqa: E402
 
 app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY", "ganti-kunci-rahasia-ini")
