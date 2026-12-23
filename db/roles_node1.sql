@@ -16,16 +16,16 @@ GRANT CONNECT ON DATABASE identitas_db TO petugas;
 -- analis sengaja tidak diberi apa-apa di Node 1
 
 GRANT USAGE ON SCHEMA public TO petugas;
-GRANT SELECT, INSERT, UPDATE ON kunjungan_identitas TO petugas;
+GRANT SELECT, INSERT, UPDATE, DELETE ON kunjungan_identitas TO petugas;
 GRANT SELECT ON puskesmas TO petugas;
 GRANT USAGE, SELECT ON SEQUENCE kunjungan_identitas_id_kunjungan_seq TO petugas;
 
 -- Agar petugas bisa memakai view global (butuh fdw.sql sudah dijalankan)
 GRANT SELECT ON kunjungan_lengkap, kunjungan_klinis_remote TO petugas;
 
--- Agar petugas bisa menambah data klinis ke Node 2 lewat foreign table
--- (insert identitas + klinis dalam satu transaksi di Node 1)
-GRANT INSERT ON kunjungan_klinis_remote TO petugas;
+-- Agar petugas bisa menambah & menghapus data klinis di Node 2 lewat foreign table
+-- (insert/delete identitas + klinis dalam satu transaksi di Node 1)
+GRANT INSERT, DELETE ON kunjungan_klinis_remote TO petugas;
 
 CREATE USER MAPPING IF NOT EXISTS FOR petugas
   SERVER node2_server

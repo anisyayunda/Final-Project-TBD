@@ -267,6 +267,42 @@ def tambah_kunjungan(identitas, klinis):
 
 
 # ------------------------------------------------------------------
+# Hapus kunjungan (hanya petugas)
+# ------------------------------------------------------------------
+def hapus_kunjungan(id_kunjungan):
+    """Petugas menghapus kunjungan dari kedua node dalam SATU transaksi di Node 1:
+    data klinis dihapus dari Node 2 lewat foreign table kunjungan_klinis_remote,
+    lalu identitas dihapus dari tabel lokal Node 1.
+    Jika Node 2 gagal, seluruh transaksi dibatalkan (tidak ada data terhapus setengah).
+
+    Mengembalikan True jika ada data yang terhapus, False jika tidak ditemukan.
+    """
+    conn = koneksi(1, "petugas")
+    try:
+        with conn:  # commit jika sukses, rollback jika error
+            with conn.cursor() as cur:
+                cur.execute(
+                    "DELETE FROM kunjungan_klinis_remote WHERE id_kunjungan = %s",
+                    (id_kunjungan,),
+                )
+                klinis_terhapus = cur.rowcount
+                cur.execute(
+                    "DELETE FROM kunjungan_identitas WHERE id_kunjungan = %s",
+                    (id_kunjungan,),
+                )
+                identitas_terhapus = cur.rowcount
+                return (klinis_terhapus > 0) or (identitas_terhapus > 0)
+    except psycopg2.Error as e:
+        if _error_dari_node2(e):
+            raise NodeTidakTersedia(
+                2, "Kunjungan gagal dihapus karena Node 2 mati. Tidak ada data yang dihapus."
+            ) from e
+        raise
+    finally:
+        conn.close()
+
+
+# ------------------------------------------------------------------
 # Status node
 # ------------------------------------------------------------------
 def status_node():

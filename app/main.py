@@ -225,6 +225,23 @@ def tambah():
 
 
 # ------------------------------------------------------------------
+# Hapus kunjungan (hanya petugas)
+# ------------------------------------------------------------------
+@app.route("/hapus/<int:id_kunjungan>", methods=["POST"])
+@wajib_login("petugas")
+def hapus(id_kunjungan):
+    try:
+        terhapus = db.hapus_kunjungan(id_kunjungan)
+        if terhapus:
+            flash(f"Kunjungan nomor {id_kunjungan} berhasil dihapus dari sistem.", "sukses")
+            return redirect(url_for("dashboard"))
+        flash(f"Kunjungan nomor {id_kunjungan} tidak ditemukan.", "error")
+    except (db.NodeTidakTersedia, db.AksesDitolak) as e:
+        flash(str(e), "error")
+    return redirect(url_for("cari", id=id_kunjungan))
+
+
+# ------------------------------------------------------------------
 # Status node
 # ------------------------------------------------------------------
 @app.route("/status")

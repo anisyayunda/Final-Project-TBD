@@ -17,6 +17,6 @@ GRANT USAGE ON SCHEMA public TO analis, petugas;
 -- Analis: hanya membaca
 GRANT SELECT ON kunjungan_klinis, puskesmas TO analis;
 
--- Petugas: membaca dan menulis data klinis
-GRANT SELECT, INSERT, UPDATE ON kunjungan_klinis TO petugas;
+-- Petugas: membaca, menulis, dan menghapus data klinis
+GRANT SELECT, INSERT, UPDATE, DELETE ON kunjungan_klinis TO petugas;
 GRANT SELECT ON puskesmas TO petugas;

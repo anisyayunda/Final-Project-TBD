@@ -71,7 +71,16 @@
       <h2 class="h4 mb-0 tabular">Kunjungan #{{ data.id_kunjungan }}</h2>
     </div>
   </div>
-  <span class="badge-peran badge-petugas"><i class="bi bi-check2-circle"></i> Rekam Kunjungan Terpadu</span>
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <span class="badge-peran badge-petugas"><i class="bi bi-check2-circle"></i> Rekam Kunjungan Terpadu</span>
+    <form method="post" action="{{ url_for('hapus', id_kunjungan=data.id_kunjungan) }}" class="m-0"
+          onsubmit="return confirm('Yakin ingin menghapus kunjungan #{{ data.id_kunjungan }}? Tindakan ini tidak dapat dibatalkan.');">
+      <button type="submit" class="btn btn-sm fw-bold d-inline-flex align-items-center gap-1"
+              style="background: var(--alert-err-bg); color: var(--alert-err-fg); border: 1px solid var(--alert-err-border); border-radius: 999px; padding: 5px 14px;">
+        <i class="bi bi-trash3"></i> Hapus Kunjungan
+      </button>
+    </form>
+  </div>
 </div>
 
 <div class="row g-4">
