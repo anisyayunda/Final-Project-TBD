@@ -135,9 +135,15 @@ def cari_kunjungan_petugas(id_kunjungan):
     try:
         conn = koneksi(1, "petugas")
     except NodeTidakTersedia:
-        # Node 1 mati: identitas tidak bisa dibaca, ambil klinis saja dari Node 2
-        klinis = cari_kunjungan_analis(id_kunjungan)
-        return klinis, "Data identitas tidak tersedia karena Node 1 mati. Hanya data klinis yang ditampilkan."
+        # Node 1 mati: identitas tidak bisa dibaca, ambil klinis saja langsung dari Node 2
+        with kursor(2, "petugas") as cur:
+            cur.execute(
+                "SELECT id_kunjungan, tanggal_kunjungan, keluhan, diagnosis, tindakan "
+                "FROM kunjungan_klinis WHERE id_kunjungan = %s",
+                (id_kunjungan,),
+            )
+            klinis = cur.fetchone()
+        return klinis, "Data identitas pasien sementara tidak dapat ditampilkan karena layanan data identitas tidak aktif. Hanya data klinis yang ditampilkan."
 
     try:
         with conn, conn.cursor() as cur:
@@ -327,12 +333,7 @@ def sinkronkan_pending():
         conn.commit()
     except psycopg2.Error:
         conn.rollback()
-        conn.close()
-        return 0
-
-    if not daftar:
-        conn.close()
-        return 0
+        daftar = []
 
     tersinkron = 0
     try:
