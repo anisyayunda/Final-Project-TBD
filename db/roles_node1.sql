@@ -17,8 +17,10 @@ GRANT CONNECT ON DATABASE identitas_db TO petugas;
 
 GRANT USAGE ON SCHEMA public TO petugas;
 GRANT SELECT, INSERT, UPDATE, DELETE ON kunjungan_identitas TO petugas;
+GRANT SELECT, INSERT, DELETE ON pending_klinis TO petugas;
+GRANT SELECT, INSERT, DELETE ON pending_hapus TO petugas;
 GRANT SELECT ON puskesmas TO petugas;
-GRANT USAGE, SELECT ON SEQUENCE kunjungan_identitas_id_kunjungan_seq TO petugas;
+GRANT USAGE, SELECT, UPDATE ON SEQUENCE kunjungan_identitas_id_kunjungan_seq TO petugas;
 
 -- Agar petugas bisa memakai view global (butuh fdw.sql sudah dijalankan)
 GRANT SELECT ON kunjungan_lengkap, kunjungan_klinis_remote TO petugas;

@@ -200,12 +200,18 @@ def tambah():
                 "tindakan": form["tindakan"].strip(),
             }
             try:
-                id_baru = db.tambah_kunjungan(identitas, klinis)
-                flash(
-                    f"Kunjungan nomor {id_baru} tersimpan: identitas di Node 1, "
-                    f"data klinis di Node 2.",
-                    "sukses",
-                )
+                id_baru, menunggu_sinkron = db.tambah_kunjungan(identitas, klinis)
+                if menunggu_sinkron:
+                    flash(
+                        f"Rekam kunjungan nomor {id_baru} berhasil dicatat dan dapat diakses lengkap oleh petugas. "
+                        f"Layanan arsip rekam medis sedang dalam pemeliharaan, sehingga data akan disinkronkan secara otomatis saat layanan kembali aktif.",
+                        "info",
+                    )
+                else:
+                    flash(
+                        f"Rekam kunjungan nomor {id_baru} berhasil dicatat dan tersimpan lengkap pada layanan puskesmas.",
+                        "sukses",
+                    )
                 return redirect(url_for("cari", id=id_baru))
             except db.NodeTidakTersedia as e:
                 flash(str(e), "error")
