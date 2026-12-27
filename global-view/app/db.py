@@ -1,12 +1,17 @@
 """
-Lapisan akses database untuk 2 node PostgreSQL.
+Lapisan akses database untuk arsitektur 3 laptop.
 
-Node 1 (identitas_db): kunjungan_identitas + foreign table + view kunjungan_lengkap
-Node 2 (klinis_db)   : kunjungan_klinis
+Laptop A  Node 1  (identitas_db): kunjungan_identitas (fragmen F1)
+Laptop B  Node 2  (klinis_db)   : kunjungan_klinis    (fragmen F2)
+Laptop C  Global  (global_db)   : foreign table ke Node 1 & Node 2 + view kunjungan_lengkap
+                                  (aplikasi web ini juga berjalan di Laptop C)
 
-Aplikasi login ke database SEBAGAI peran pengguna (petugas / analis),
-jadi pembatasan akses benar-benar dijaga oleh GRANT di database,
-bukan hanya disembunyikan oleh aplikasi.
+- petugas : masuk lewat database Global (view gabungan, tambah, hapus)
+- analis  : langsung ke Node 2 (hanya data klinis); Node 1 menolaknya
+- admin   : hanya untuk halaman Status Node (cek tiap node langsung)
+
+Aplikasi login ke database SEBAGAI peran pengguna, jadi pembatasan akses
+dijaga oleh GRANT di database, bukan hanya disembunyikan oleh aplikasi.
 """
 import os
 from contextlib import contextmanager
@@ -14,32 +19,57 @@ from contextlib import contextmanager
 import psycopg2
 import psycopg2.extras
 
+
 # ------------------------------------------------------------------
-# Konfigurasi koneksi (bisa diubah lewat environment variable)
-# Port 5433 & 5434 = port yang dibuka docker-compose ke laptop
+# Baca file .env (satu file yang sama dipakai docker compose & aplikasi)
 # ------------------------------------------------------------------
+def _muat_env():
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as f:
+        for baris in f:
+            baris = baris.strip()
+            if not baris or baris.startswith("#") or "=" not in baris:
+                continue
+            kunci, nilai = baris.split("=", 1)
+            os.environ.setdefault(kunci.strip(), nilai.strip().strip("\"'"))
+
+
+_muat_env()
+
+# ------------------------------------------------------------------
+# Konfigurasi koneksi
+# ------------------------------------------------------------------
+NODE1, NODE2, GLOBAL = 1, 2, 3
+
 NODE = {
-    1: {
+    NODE1: {
         "host": os.getenv("NODE1_HOST", "localhost"),
         "port": int(os.getenv("NODE1_PORT", "5433")),
         "dbname": "identitas_db",
     },
-    2: {
+    NODE2: {
         "host": os.getenv("NODE2_HOST", "localhost"),
         "port": int(os.getenv("NODE2_PORT", "5434")),
         "dbname": "klinis_db",
     },
+    GLOBAL: {
+        "host": os.getenv("GLOBAL_HOST", "localhost"),
+        "port": int(os.getenv("GLOBAL_PORT", "5435")),
+        "dbname": "global_db",
+    },
 }
 
-# Akun database per peran (sama dengan roles_node1.sql & roles_node2.sql)
+# Akun database per peran (sama dengan file init/03_roles.sql & 01_global.sql)
 AKUN = {
     "petugas": "petugas123",
     "analis": "analis123",
     "admin": "admin123",  # hanya dipakai halaman Status Node
 }
 
-# Batas waktu koneksi (detik) supaya node yang mati cepat terdeteksi
-CONNECT_TIMEOUT = 2
+# Batas waktu koneksi (detik) supaya node yang mati cepat terdeteksi.
+CONNECT_TIMEOUT = int(os.getenv("DB_CONNECT_TIMEOUT", "3"))
 
 
 class NodeTidakTersedia(Exception):
@@ -55,8 +85,9 @@ class AksesDitolak(Exception):
 
 
 PESAN_NODE_MATI = {
-    1: "Node 1 (data identitas) sedang tidak dapat diakses.",
-    2: "Node 2 (data klinis) sedang tidak dapat diakses.",
+    NODE1: "Node 1 (data identitas) sedang tidak dapat diakses.",
+    NODE2: "Node 2 (data klinis) sedang tidak dapat diakses.",
+    GLOBAL: "Database global (view gabungan) sedang tidak dapat diakses.",
 }
 
 
@@ -96,49 +127,60 @@ def kursor(node, peran):
         conn.close()
 
 
-def _error_dari_node2(e):
-    """Mengecek apakah error query berasal dari foreign table ke Node 2."""
-    return "node2_server" in str(e) or "could not connect" in str(e)
+def _node_gagal(e):
+    """Dari pesan error postgres_fdw, tentukan node mana yang tidak bisa
+    dihubungi database Global. Mengembalikan 1, 2, atau None (bukan masalah node)."""
+    teks = str(e)
+    if 'node1_server' in teks:
+        return NODE1
+    if 'node2_server' in teks:
+        return NODE2
+    return None
 
 
 # ------------------------------------------------------------------
 # Puskesmas (untuk dropdown formulir)
 # ------------------------------------------------------------------
 def daftar_puskesmas():
-    """Ambil daftar puskesmas. Tabel ini ada di kedua node, jadi coba
-    Node 1 dulu, lalu Node 2 jika Node 1 mati."""
-    for node in (1, 2):
-        try:
-            with kursor(node, "petugas") as cur:
-                cur.execute(
-                    "SELECT id_puskesmas, nama_puskesmas, kabupaten_kota "
-                    "FROM puskesmas ORDER BY id_puskesmas"
-                )
-                return cur.fetchall()
-        except NodeTidakTersedia:
-            continue
-    return []
+    """Ambil daftar puskesmas lewat database Global (tabel referensi di Node 1).
+    Jika Node 1 mati, ambil salinannya langsung dari Node 2."""
+    try:
+        with kursor(GLOBAL, "petugas") as cur:
+            cur.execute(
+                "SELECT id_puskesmas, nama_puskesmas, kabupaten_kota "
+                "FROM puskesmas ORDER BY id_puskesmas"
+            )
+            return cur.fetchall()
+    except NodeTidakTersedia:
+        pass
+    except psycopg2.Error as e:
+        if _node_gagal(e) is None:
+            raise
+
+    try:
+        with kursor(NODE2, "petugas") as cur:
+            cur.execute(
+                "SELECT id_puskesmas, nama_puskesmas, kabupaten_kota "
+                "FROM puskesmas ORDER BY id_puskesmas"
+            )
+            return cur.fetchall()
+    except NodeTidakTersedia:
+        return []
 
 
 # ------------------------------------------------------------------
 # Cari kunjungan
 # ------------------------------------------------------------------
 def cari_kunjungan_petugas(id_kunjungan):
-    """Petugas: data lengkap lewat view global kunjungan_lengkap (Node 1).
+    """Petugas: data lengkap lewat view global kunjungan_lengkap (database Global).
 
     Mengembalikan (data, peringatan):
     - kedua node hidup  -> data lengkap, peringatan None
-    - Node 2 mati       -> hanya identitas, dengan peringatan
+    - Node 2 mati       -> hanya identitas (+ klinis sementara dari antrean), dengan peringatan
     - Node 1 mati       -> hanya klinis (dibaca langsung dari Node 2), dengan peringatan
     """
     sinkronkan_pending()
-    try:
-        conn = koneksi(1, "petugas")
-    except NodeTidakTersedia:
-        # Node 1 mati: identitas tidak bisa dibaca, ambil klinis saja dari Node 2
-        klinis = cari_kunjungan_analis(id_kunjungan)
-        return klinis, "Data identitas tidak tersedia karena Node 1 mati. Hanya data klinis yang ditampilkan."
-
+    conn = koneksi(GLOBAL, "petugas")
     try:
         with conn, conn.cursor() as cur:
             try:
@@ -153,22 +195,33 @@ def cari_kunjungan_petugas(id_kunjungan):
                 )
                 return cur.fetchone(), None
             except psycopg2.Error as e:
-                if not _error_dari_node2(e):
+                gagal = _node_gagal(e)
+                if gagal is None:
                     raise
                 conn.rollback()
 
+            if gagal == NODE1:
+                # Node 1 mati: identitas tidak bisa dibaca, ambil klinis saja dari Node 2
+                klinis = cari_kunjungan_analis(id_kunjungan)
+                return klinis, "Data identitas tidak tersedia karena Node 1 mati. Hanya data klinis yang ditampilkan."
+
             # Node 2 sedang tidak aktif: ambil identitas + data klinis sementara (jika ada di pending_klinis)
-            cur.execute(
-                """
-                SELECT i.*, p.nama_puskesmas, p.kabupaten_kota,
-                       pk.tanggal_kunjungan, pk.keluhan, pk.diagnosis, pk.tindakan
-                FROM kunjungan_identitas i
-                JOIN puskesmas p USING (id_puskesmas)
-                LEFT JOIN pending_klinis pk USING (id_kunjungan)
-                WHERE i.id_kunjungan = %s
-                """,
-                (id_kunjungan,),
-            )
+            try:
+                cur.execute(
+                    """
+                    SELECT i.*, p.nama_puskesmas, p.kabupaten_kota,
+                           pk.tanggal_kunjungan, pk.keluhan, pk.diagnosis, pk.tindakan
+                    FROM kunjungan_identitas i
+                    JOIN puskesmas p USING (id_puskesmas)
+                    LEFT JOIN pending_klinis pk USING (id_kunjungan)
+                    WHERE i.id_kunjungan = %s
+                    """,
+                    (id_kunjungan,),
+                )
+            except psycopg2.Error as e:
+                if _node_gagal(e) == NODE1:
+                    raise NodeTidakTersedia(NODE1, PESAN_NODE_MATI[NODE1]) from e
+                raise
             data = cur.fetchone()
             if data and data.get("diagnosis"):
                 return data, "Berkas kunjungan ditampilkan dari penyimpanan layanan utama dan menunggu sinkronisasi otomatis ke arsip rekam medis."
@@ -180,7 +233,7 @@ def cari_kunjungan_petugas(id_kunjungan):
 def cari_kunjungan_analis(id_kunjungan):
     """Analis: hanya data klinis, langsung dari Node 2."""
     sinkronkan_pending()
-    with kursor(2, "analis") as cur:
+    with kursor(NODE2, "analis") as cur:
         cur.execute(
             "SELECT id_kunjungan, tanggal_kunjungan, keluhan, diagnosis, tindakan "
             "FROM kunjungan_klinis WHERE id_kunjungan = %s",
@@ -192,7 +245,7 @@ def cari_kunjungan_analis(id_kunjungan):
 def kunjungan_terbaru_analis(batas=20):
     """Analis: daftar kunjungan klinis terbaru (Node 2)."""
     sinkronkan_pending()
-    with kursor(2, "analis") as cur:
+    with kursor(NODE2, "analis") as cur:
         cur.execute(
             "SELECT id_kunjungan, tanggal_kunjungan, keluhan, diagnosis, tindakan "
             "FROM kunjungan_klinis ORDER BY id_kunjungan DESC LIMIT %s",
@@ -203,7 +256,7 @@ def kunjungan_terbaru_analis(batas=20):
 
 def rekap_diagnosis_analis():
     """Analis: jumlah kunjungan per diagnosis (bahan laporan, tanpa identitas)."""
-    with kursor(2, "analis") as cur:
+    with kursor(NODE2, "analis") as cur:
         cur.execute(
             "SELECT diagnosis, COUNT(*) AS jumlah FROM kunjungan_klinis "
             "GROUP BY diagnosis ORDER BY jumlah DESC"
@@ -215,7 +268,7 @@ def coba_baca_identitas_sebagai_analis():
     """Untuk demo: analis mencoba membuka Node 1 dan harus ditolak database.
     Mengembalikan pesan hasil percobaan."""
     try:
-        with kursor(1, "analis") as cur:
+        with kursor(NODE1, "analis") as cur:
             cur.execute("SELECT COUNT(*) FROM kunjungan_identitas")
             return False, "Analis BISA membaca Node 1 (hak akses salah!)."
     except AksesDitolak as e:
@@ -227,90 +280,81 @@ def coba_baca_identitas_sebagai_analis():
 # ------------------------------------------------------------------
 # Tambah kunjungan
 # ------------------------------------------------------------------
+_SQL_TAMBAH = """
+    WITH baru AS (
+        INSERT INTO kunjungan_identitas
+            (id_puskesmas, nama_pasien, tanggal_lahir, alamat)
+        VALUES (%s, %s, %s, %s)
+        RETURNING id_kunjungan
+    )
+    INSERT INTO {tujuan}
+        (id_kunjungan, tanggal_kunjungan, keluhan, diagnosis, tindakan)
+    SELECT id_kunjungan, %s, %s, %s, %s FROM baru
+    RETURNING id_kunjungan
+"""
+
+
 def tambah_kunjungan(identitas, klinis):
-    """Petugas menambah kunjungan baru dalam SATU transaksi di Node 1:
-    identitas masuk ke tabel lokal Node 1, klinis masuk ke Node 2 lewat
-    foreign table kunjungan_klinis_remote, dengan id_kunjungan yang sama.
+    """Petugas menambah kunjungan baru lewat database Global dalam SATU transaksi:
+    identitas masuk ke Node 1 dan klinis masuk ke Node 2 (keduanya lewat foreign
+    table), dengan id_kunjungan yang dibuat Node 1 dan dipakai di kedua node.
 
     Jika Node 2 sedang mati: identitas tetap disimpan di Node 1 dan data klinis
-    dimasukkan ke tabel antrean pending_klinis agar otomatis tersinkron ke Node 2
-    saat Node 2 aktif kembali.
+    dimasukkan ke tabel antrean pending_klinis (di database Global) agar otomatis
+    tersinkron ke Node 2 saat Node 2 aktif kembali.
+    Jika Node 1 mati: seluruh transaksi dibatalkan, tidak ada data tersimpan.
 
     Mengembalikan tuple (id_kunjungan, menunggu_sinkron).
     """
-    conn = koneksi(1, "petugas")
+    parameter = (
+        identitas["id_puskesmas"],
+        identitas["nama_pasien"],
+        identitas["tanggal_lahir"],
+        identitas["alamat"],
+        klinis["tanggal_kunjungan"],
+        klinis["keluhan"],
+        klinis["diagnosis"],
+        klinis["tindakan"],
+    )
+    pesan_node1 = "Kunjungan gagal disimpan karena Node 1 mati. Tidak ada data yang tersimpan di kedua node."
+
+    conn = koneksi(GLOBAL, "petugas")
     try:
-        with conn:  # commit jika sukses, rollback jika error
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    WITH baru AS (
-                        INSERT INTO kunjungan_identitas
-                            (id_puskesmas, nama_pasien, tanggal_lahir, alamat)
-                        VALUES (%s, %s, %s, %s)
-                        RETURNING id_kunjungan
-                    )
-                    INSERT INTO kunjungan_klinis_remote
-                        (id_kunjungan, tanggal_kunjungan, keluhan, diagnosis, tindakan)
-                    SELECT id_kunjungan, %s, %s, %s, %s FROM baru
-                    RETURNING id_kunjungan
-                    """,
-                    (
-                        identitas["id_puskesmas"],
-                        identitas["nama_pasien"],
-                        identitas["tanggal_lahir"],
-                        identitas["alamat"],
-                        klinis["tanggal_kunjungan"],
-                        klinis["keluhan"],
-                        klinis["diagnosis"],
-                        klinis["tindakan"],
-                    ),
-                )
-                return cur.fetchone()["id_kunjungan"], False
-    except psycopg2.Error as e:
-        if not _error_dari_node2(e):
+        try:
+            with conn:  # commit jika sukses, rollback jika error
+                with conn.cursor() as cur:
+                    cur.execute(_SQL_TAMBAH.format(tujuan="kunjungan_klinis"), parameter)
+                    return cur.fetchone()["id_kunjungan"], False
+        except psycopg2.Error as e:
+            gagal = _node_gagal(e)
+            if gagal is None:
+                raise
+            if gagal == NODE1:
+                raise NodeTidakTersedia(NODE1, pesan_node1) from e
+
+        # Fallback: Node 2 mati -> identitas ke Node 1, data klinis ke antrean di Global
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute(_SQL_TAMBAH.format(tujuan="pending_klinis"), parameter)
+                    return cur.fetchone()["id_kunjungan"], True
+        except psycopg2.Error as e:
+            if _node_gagal(e) == NODE1:
+                raise NodeTidakTersedia(NODE1, pesan_node1) from e
             raise
-        conn.rollback()
-        # Fallback: Node 2 mati -> simpan identitas + antrean pending_klinis di Node 1
-        with conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    WITH baru AS (
-                        INSERT INTO kunjungan_identitas
-                            (id_puskesmas, nama_pasien, tanggal_lahir, alamat)
-                        VALUES (%s, %s, %s, %s)
-                        RETURNING id_kunjungan
-                    )
-                    INSERT INTO pending_klinis
-                        (id_kunjungan, tanggal_kunjungan, keluhan, diagnosis, tindakan)
-                    SELECT id_kunjungan, %s, %s, %s, %s FROM baru
-                    RETURNING id_kunjungan
-                    """,
-                    (
-                        identitas["id_puskesmas"],
-                        identitas["nama_pasien"],
-                        identitas["tanggal_lahir"],
-                        identitas["alamat"],
-                        klinis["tanggal_kunjungan"],
-                        klinis["keluhan"],
-                        klinis["diagnosis"],
-                        klinis["tindakan"],
-                    ),
-                )
-                return cur.fetchone()["id_kunjungan"], True
     finally:
         conn.close()
 
 
 def sinkronkan_pending():
-    """Mendorong data klinis dari antrean pending_klinis (Node 1) ke Node 2.
+    """Mendorong data klinis dari antrean pending_klinis (database Global) ke Node 2,
+    dan menjalankan antrean penghapusan pending_hapus.
 
-    Aman dipanggil berulang kali: jika Node 1/Node 2 mati atau tabel antrean
-    belum ada, fungsi ini diam-diam mengembalikan 0.
+    Aman dipanggil berulang kali: jika Global/Node 2 mati atau antrean kosong,
+    fungsi ini diam-diam mengembalikan 0.
     """
     try:
-        conn = koneksi(1, "petugas")
+        conn = koneksi(GLOBAL, "petugas")
     except (NodeTidakTersedia, AksesDitolak):
         return 0
 
@@ -324,13 +368,15 @@ def sinkronkan_pending():
                 """
             )
             daftar = cur.fetchall()
+            cur.execute("SELECT id_kunjungan FROM pending_hapus ORDER BY id_kunjungan")
+            daftar_hapus = cur.fetchall()
         conn.commit()
     except psycopg2.Error:
         conn.rollback()
         conn.close()
         return 0
 
-    if not daftar:
+    if not daftar and not daftar_hapus:
         conn.close()
         return 0
 
@@ -341,14 +387,14 @@ def sinkronkan_pending():
                 with conn:
                     with conn.cursor() as cur:
                         cur.execute(
-                            "SELECT 1 FROM kunjungan_klinis_remote WHERE id_kunjungan = %s",
+                            "SELECT 1 FROM kunjungan_klinis WHERE id_kunjungan = %s",
                             (row["id_kunjungan"],),
                         )
                         sudah_ada = cur.fetchone() is not None
                         if not sudah_ada:
                             cur.execute(
                                 """
-                                INSERT INTO kunjungan_klinis_remote
+                                INSERT INTO kunjungan_klinis
                                     (id_kunjungan, tanggal_kunjungan, keluhan, diagnosis, tindakan)
                                 VALUES (%s, %s, %s, %s, %s)
                                 """,
@@ -366,28 +412,17 @@ def sinkronkan_pending():
                         )
                 tersinkron += 1
             except psycopg2.Error as e:
-                conn.rollback()
-                if _error_dari_node2(e):
+                if _node_gagal(e) == NODE2:
                     # Node 2 masih mati, hentikan sinkronisasi sementara
-                    break
+                    return tersinkron
                 raise
-
-        # Sinkronkan juga antrean penghapusan ke Node 2
-        try:
-            with conn.cursor() as cur:
-                cur.execute("SELECT id_kunjungan FROM pending_hapus ORDER BY id_kunjungan")
-                daftar_hapus = cur.fetchall()
-            conn.commit()
-        except psycopg2.Error:
-            conn.rollback()
-            daftar_hapus = []
 
         for row in daftar_hapus:
             try:
                 with conn:
                     with conn.cursor() as cur:
                         cur.execute(
-                            "DELETE FROM kunjungan_klinis_remote WHERE id_kunjungan = %s",
+                            "DELETE FROM kunjungan_klinis WHERE id_kunjungan = %s",
                             (row["id_kunjungan"],),
                         )
                         cur.execute(
@@ -396,9 +431,8 @@ def sinkronkan_pending():
                         )
                 tersinkron += 1
             except psycopg2.Error as e:
-                conn.rollback()
-                if _error_dari_node2(e):
-                    break
+                if _node_gagal(e) == NODE2:
+                    return tersinkron
                 raise
     finally:
         conn.close()
@@ -409,66 +443,59 @@ def sinkronkan_pending():
 # Hapus kunjungan (hanya petugas)
 # ------------------------------------------------------------------
 def hapus_kunjungan(id_kunjungan):
-    """Petugas menghapus kunjungan dari kedua node dalam SATU transaksi di Node 1:
-    data klinis dihapus dari Node 2 lewat foreign table kunjungan_klinis_remote,
-    lalu identitas dihapus dari tabel lokal Node 1.
-    Jika Node 2 gagal, seluruh transaksi dibatalkan (tidak ada data terhapus setengah).
+    """Petugas menghapus kunjungan dari kedua node lewat database Global dalam
+    SATU transaksi: data klinis dihapus dari Node 2, lalu identitas dari Node 1.
+    Jika salah satu node gagal, transaksi dibatalkan (tidak ada data terhapus setengah).
+
+    Jika Node 2 mati: identitas dihapus di Node 1 dan penghapusan data klinis
+    diantrekan (pending_hapus) untuk dijalankan saat Node 2 aktif kembali.
 
     Mengembalikan True jika ada data yang terhapus, False jika tidak ditemukan.
     """
-    conn = koneksi(1, "petugas")
+    pesan_node1 = "Penghapusan gagal karena Node 1 mati. Tidak ada data yang terhapus."
+    conn = koneksi(GLOBAL, "petugas")
     try:
-        with conn:  # commit jika sukses, rollback jika error
-            with conn.cursor() as cur:
-                cur.execute(
-                    "DELETE FROM kunjungan_klinis_remote WHERE id_kunjungan = %s",
-                    (id_kunjungan,),
-                )
-                klinis_terhapus = cur.rowcount
-                cur.execute(
-                    "DELETE FROM kunjungan_identitas WHERE id_kunjungan = %s",
-                    (id_kunjungan,),
-                )
-                identitas_terhapus = cur.rowcount
-                if identitas_terhapus > 0:
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    # Buang antrean sinkron milik kunjungan ini agar tidak "hidup lagi"
                     cur.execute(
-                        """
-                        SELECT setval(
-                            'kunjungan_identitas_id_kunjungan_seq',
-                            COALESCE((SELECT MAX(id_kunjungan) FROM kunjungan_identitas), 1),
-                            (SELECT COUNT(*) > 0 FROM kunjungan_identitas)
-                        )
-                        """
+                        "DELETE FROM pending_klinis WHERE id_kunjungan = %s",
+                        (id_kunjungan,),
                     )
-                return (klinis_terhapus > 0) or (identitas_terhapus > 0)
-    except psycopg2.Error as e:
-        if not _error_dari_node2(e):
-            raise
-        conn.rollback()
+                    cur.execute(
+                        "DELETE FROM kunjungan_klinis WHERE id_kunjungan = %s",
+                        (id_kunjungan,),
+                    )
+                    klinis_terhapus = cur.rowcount
+                    cur.execute(
+                        "DELETE FROM kunjungan_identitas WHERE id_kunjungan = %s",
+                        (id_kunjungan,),
+                    )
+                    identitas_terhapus = cur.rowcount
+                    return (klinis_terhapus > 0) or (identitas_terhapus > 0)
+        except psycopg2.Error as e:
+            gagal = _node_gagal(e)
+            if gagal is None:
+                raise
+            if gagal == NODE1:
+                raise NodeTidakTersedia(NODE1, pesan_node1) from e
+
         # Fallback: Node 2 mati -> hapus di Node 1 & antrekan penghapusan di Node 2
-        with conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "DELETE FROM pending_klinis WHERE id_kunjungan = %s",
-                    (id_kunjungan,),
-                )
-                ada_di_pending = cur.rowcount > 0
-                cur.execute(
-                    "DELETE FROM kunjungan_identitas WHERE id_kunjungan = %s",
-                    (id_kunjungan,),
-                )
-                identitas_terhapus = cur.rowcount
-                if identitas_terhapus > 0:
+        try:
+            with conn:
+                with conn.cursor() as cur:
                     cur.execute(
-                        """
-                        SELECT setval(
-                            'kunjungan_identitas_id_kunjungan_seq',
-                            COALESCE((SELECT MAX(id_kunjungan) FROM kunjungan_identitas), 1),
-                            (SELECT COUNT(*) > 0 FROM kunjungan_identitas)
-                        )
-                        """
+                        "DELETE FROM pending_klinis WHERE id_kunjungan = %s",
+                        (id_kunjungan,),
                     )
-                    if not ada_di_pending:
+                    ada_di_pending = cur.rowcount > 0
+                    cur.execute(
+                        "DELETE FROM kunjungan_identitas WHERE id_kunjungan = %s",
+                        (id_kunjungan,),
+                    )
+                    identitas_terhapus = cur.rowcount
+                    if identitas_terhapus > 0 and not ada_di_pending:
                         cur.execute(
                             """
                             INSERT INTO pending_hapus (id_kunjungan)
@@ -477,7 +504,11 @@ def hapus_kunjungan(id_kunjungan):
                             """,
                             (id_kunjungan,),
                         )
-                return identitas_terhapus > 0
+                    return identitas_terhapus > 0
+        except psycopg2.Error as e:
+            if _node_gagal(e) == NODE1:
+                raise NodeTidakTersedia(NODE1, pesan_node1) from e
+            raise
     finally:
         conn.close()
 
@@ -486,11 +517,11 @@ def hapus_kunjungan(id_kunjungan):
 # Status node
 # ------------------------------------------------------------------
 def status_node():
-    """Cek tiap node: hidup/mati dan jumlah baris tabelnya."""
+    """Cek tiap node langsung (sebagai admin): hidup/mati dan jumlah baris tabelnya."""
     hasil = []
     daftar = [
-        (1, "Node 1 - Identitas", "kunjungan_identitas"),
-        (2, "Node 2 - Klinis", "kunjungan_klinis"),
+        (NODE1, "Node 1 - Identitas", "kunjungan_identitas"),
+        (NODE2, "Node 2 - Klinis", "kunjungan_klinis"),
     ]
     for node, nama, tabel in daftar:
         cfg = NODE[node]
@@ -533,7 +564,7 @@ def dashboard_petugas(batas=5):
     hasil = {"nodes": status_node(), "terbaru": [], "per_wilayah": [], "peringatan": []}
 
     try:
-        with kursor(1, "petugas") as cur:
+        with kursor(GLOBAL, "petugas") as cur:
             cur.execute(
                 """
                 SELECT p.kabupaten_kota, COUNT(*) AS jumlah
@@ -547,9 +578,14 @@ def dashboard_petugas(batas=5):
     except NodeTidakTersedia as e:
         hasil["peringatan"].append(str(e))
         return hasil
+    except psycopg2.Error as e:
+        if _node_gagal(e) != NODE1:
+            raise
+        hasil["peringatan"].append(PESAN_NODE_MATI[NODE1])
+        return hasil
 
     try:
-        with kursor(1, "petugas") as cur:
+        with kursor(GLOBAL, "petugas") as cur:
             cur.execute(
                 """
                 SELECT v.id_kunjungan, v.nama_pasien, v.tanggal_kunjungan,
@@ -563,7 +599,7 @@ def dashboard_petugas(batas=5):
             )
             hasil["terbaru"] = cur.fetchall()
     except psycopg2.Error as e:
-        if not _error_dari_node2(e):
+        if _node_gagal(e) is None:
             raise
         hasil["peringatan"].append(
             "Daftar kunjungan terbaru tidak tersedia karena Node 2 (data klinis) mati."
