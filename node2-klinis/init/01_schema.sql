@@ -1,3 +1,6 @@
+-- NODE 2 (Laptop B) - database klinis_db
+-- Fragmen F2 = kunjungan_klinis(id_kunjungan, tanggal_kunjungan, keluhan, diagnosis, tindakan)
+
 CREATE TABLE puskesmas (
     id_puskesmas     INT PRIMARY KEY,
     nama_puskesmas   VARCHAR(100) NOT NULL,

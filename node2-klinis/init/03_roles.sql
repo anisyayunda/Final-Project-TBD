@@ -1,6 +1,5 @@
--- Node 2 (klinis_db): data klinis, analis boleh baca di sini
+-- NODE 2 (klinis_db): analis boleh membaca, petugas boleh membaca/menulis.
 
--- Buat role hanya jika belum ada (supaya aman dijalankan ulang)
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'analis') THEN
@@ -11,6 +10,7 @@ BEGIN
   END IF;
 END $$;
 
+REVOKE CONNECT ON DATABASE klinis_db FROM PUBLIC;
 GRANT CONNECT ON DATABASE klinis_db TO analis, petugas;
 GRANT USAGE ON SCHEMA public TO analis, petugas;
 
