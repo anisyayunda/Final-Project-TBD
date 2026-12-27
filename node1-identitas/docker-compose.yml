@@ -1,0 +1,23 @@
+# NODE 1 - Laptop A: hanya database identitas_db (data identitas pasien)
+services:
+  node1:
+    image: postgres:16
+    container_name: puskesmas_node1
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin123
+      POSTGRES_DB: identitas_db
+    ports:
+      - "${NODE1_PORT:-5433}:5432"
+    volumes:
+      - node1_data:/var/lib/postgresql/data
+      - ./init:/docker-entrypoint-initdb.d:ro
+      - ./data:/data:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d identitas_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  node1_data:
